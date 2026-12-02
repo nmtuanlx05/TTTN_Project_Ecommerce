@@ -23,7 +23,7 @@ export function buildShippingPage({ fee, freeThreshold, shipping, contact }: Shi
   return {
     slug: "van-chuyen",
     title: "Chính sách vận chuyển",
-    updatedAt: "2026-11-28",
+    updatedAt: "2026-12-02",
     intro: "Thông tin về chi phí và cách theo dõi đơn hàng khi mua sắm tại MONO STUDIO.",
     sections: pruneSections([
       section(

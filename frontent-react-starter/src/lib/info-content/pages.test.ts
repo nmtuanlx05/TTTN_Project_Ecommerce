@@ -112,9 +112,33 @@ describe("trang thông tin: dữ liệu thật đang cấu hình", () => {
     expect(pageText(INFO_PAGES["doi-tra"])).toContain(`trong ${RETURN_WINDOW_DAYS} ngày kể từ ngày nhận hàng`)
   })
 
-  it("liên hệ đang trống nên không trang nào có khối liên hệ", () => {
-    expect(STORE.contact.phone ?? STORE.contact.email).toBeNull()
-    for (const page of Object.values(INFO_PAGES)) expect(page.support).toBeNull()
+  it("có liên hệ: ba trang hiện Cần hỗ trợ?, trang bảo mật hiện liên hệ quyền riêng tư bằng email", () => {
+    for (const slug of ["doi-tra", "van-chuyen", "huong-dan-chon-size"] as const) {
+      expect(plainText(INFO_PAGES[slug].support!.content)).toBe("Liên hệ 0963688918 hoặc manhtuanlx2005@gmail.com.")
+    }
+    expect(INFO_PAGES["bao-mat"].support?.title).toBe("Liên hệ về quyền riêng tư")
+    expect(plainText(INFO_PAGES["bao-mat"].support!.content)).toBe(
+      "Gửi yêu cầu về dữ liệu cá nhân tới manhtuanlx2005@gmail.com.",
+    )
+  })
+
+  it("dữ liệu chủ shop được chép nguyên văn", () => {
+    const address = "so nha 5a 236/17/18 Khuong Dinh, Phuong Ha Dinh , Ha Noi"
+    expect(STORE.contact).toEqual({
+      phone: "0963688918",
+      email: "manhtuanlx2005@gmail.com",
+      address,
+      hours: "08:00 - 21:00, hằng ngày",
+    })
+    expect(STORE.stores).toEqual([
+      {
+        name: "MONO STUDIO",
+        address,
+        phone: "0963688918",
+        hours: "08:00 - 21:00",
+        mapUrl: "https://maps.app.goo.gl/mzN5SCgdzmdWyCvF8",
+      },
+    ])
   })
 })
 

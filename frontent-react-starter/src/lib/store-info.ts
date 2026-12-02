@@ -4,7 +4,8 @@ import type { InfoPageSlug } from "@/lib/info-pages"
 
 /**
  * Mức đơn hàng (VND, theo `subtotal`) được miễn phí vận chuyển. Một nguồn duy nhất cho thanh thông báo và dải tiến trình ở giỏ hàng.
- * CHƯA có phí vận chuyển thật ở backend: bước đặt đơn phải áp dụng đúng quy tắc này (docs/storefront-design.md mục 13).
+ * Backend tính phí theo cùng quy tắc (`tạm tính >= ngưỡng` thì miễn phí). Đây là BẢN SAO TAY của `FREE_SHIPPING_THRESHOLD` ở
+ * `backend-nestjst-starter/src/orders/orders.constants.ts`; đổi một bên thì đổi cả bên kia.
  */
 export const FREE_SHIPPING_THRESHOLD = 500_000
 
@@ -17,6 +18,14 @@ export const SHIPPING_FEE = 30_000
 
 /** Số ngày khách được yêu cầu đổi trả, tính từ ngày nhận hàng (chủ shop đã xác nhận 30 ngày). Đổi trả xử lý thủ công qua liên hệ. */
 export const RETURN_WINDOW_DAYS = 30
+
+/** Các thông điệp của thanh chạy chữ, dựng từ ngưỡng miễn phí và số ngày đổi trả (không gõ số vào câu). */
+export function buildAnnouncements(freeThreshold: number, returnWindowDays: number): string[] {
+  return [
+    `MIỄN PHÍ VẬN CHUYỂN CHO ĐƠN HÀNG TỪ ${formatNumber(freeThreshold)}₫`,
+    `ĐỔI TRẢ TRONG ${returnWindowDays} NGÀY`,
+  ]
+}
 
 /**
  * Nội dung cửa hàng: MỘT file duy nhất. Header, footer, tiêu đề tab, logo chữ đều đọc từ đây,
@@ -77,7 +86,7 @@ interface StoreFooter {
   legalLinks: StoreLegalLink[]
 }
 
-/** Chữ của form đăng ký nhận tin ở chân trang. Thông báo "đang hoàn thiện" nằm cạnh hàm gửi, ở `features/newsletter/constants.ts`. */
+/** Chữ của form đăng ký nhận tin ở chân trang. Thông báo "đang hoàn thiện" nằm cạnh hàm gửi, ở `features/newsletter/api.ts`. */
 interface StoreNewsletter {
   title: string
   /** NỘI DUNG MẪU, chờ xác nhận — có cam kết ưu đãi 10% đơn đầu. */
@@ -130,20 +139,16 @@ interface StoreInfo {
   name: string
   /** NỘI DUNG MẪU, dùng tạm — chờ chủ cửa hàng xác nhận. */
   tagline: string
-  /**
-   * NỘI DUNG MẪU, chờ xác nhận — thanh thông báo chạy chữ phía trên header; mỗi phần tử là một thông điệp. Có cam kết kinh doanh
-   * (miễn phí vận chuyển, đổi trả): chỉ giữ khi hệ thống làm thật, xem bảng cam kết ở docs/storefront-design.md mục 13.
-   */
+  /** Thanh thông báo chạy chữ phía trên header; mỗi phần tử là một thông điệp. Dựng bằng `buildAnnouncements` từ các hằng số. */
   announcements: string[]
   footer: StoreFooter
   newsletter: StoreNewsletter
   /** Thứ tự và nội dung thanh điều hướng (header từ `xl`, ngăn kéo dưới `xl`). */
   navItems: StoreNavItem[]
-  /** Danh sách cửa hàng cho trang /dia-chi. ĐỂ RỖNG cho tới khi chủ cửa hàng cung cấp thông tin thật. */
+  /** Danh sách cửa hàng cho trang /dia-chi. CHỦ SHOP ĐIỀN; để rỗng thì trang hiện trạng thái rỗng. */
   stores: StoreLocation[]
-  /** Chưa có thông tin thật: để `null`, footer hiện `contactPending`. Điền vào đây khi có. */
+  /** Liên hệ ở chân trang và các trang chính sách. CHỦ SHOP ĐIỀN; trường `null` thì ẩn, cả bốn `null` thì ẩn khối liên hệ. */
   contact: StoreContact
-  contactPending: string
   /** Tham số trang chính sách. CHỦ SHOP ĐIỀN (xem `StorePolicies`). */
   policies: StorePolicies
 }
@@ -151,10 +156,7 @@ interface StoreInfo {
 export const STORE: StoreInfo = {
   name: "MONO STUDIO",
   tagline: "Thời trang tối giản cho mọi ngày",
-  announcements: [
-    `MIỄN PHÍ VẬN CHUYỂN CHO ĐƠN HÀNG TỪ ${formatNumber(FREE_SHIPPING_THRESHOLD)}₫`,
-    "ĐỔI TRẢ TRONG 30 NGÀY",
-  ],
+  announcements: buildAnnouncements(FREE_SHIPPING_THRESHOLD, RETURN_WINDOW_DAYS),
   footer: {
     description: "Thời trang tối giản cho mọi ngày. Chất liệu thoáng mát, form chuẩn, dễ phối.",
     quickLinksTitle: "Đường dẫn nhanh",
@@ -179,9 +181,22 @@ export const STORE: StoreInfo = {
     { label: "Quà tặng", categorySlug: "qua-tang" },
     { label: "Địa chỉ", href: "/dia-chi" },
   ],
-  stores: [],
-  contact: { email: null, phone: null, address: null, hours: null },
-  contactPending: "Thông tin liên hệ đang được cập nhật",
+  // Dữ liệu do chủ shop cung cấp, chép nguyên văn.
+  stores: [
+    {
+      name: "MONO STUDIO",
+      address: "so nha 5a 236/17/18 Khuong Dinh, Phuong Ha Dinh , Ha Noi",
+      phone: "0963688918",
+      hours: "08:00 - 21:00",
+      mapUrl: "https://maps.app.goo.gl/mzN5SCgdzmdWyCvF8",
+    },
+  ],
+  contact: {
+    phone: "0963688918",
+    email: "manhtuanlx2005@gmail.com",
+    address: "so nha 5a 236/17/18 Khuong Dinh, Phuong Ha Dinh , Ha Noi",
+    hours: "08:00 - 21:00, hằng ngày",
+  },
   // CHỦ SHOP ĐIỀN. Chưa có thì giữ null / [] / false: mục tương ứng tự ẩn.
   policies: {
     returns: { productConditions: null, shippingCostBearer: null, exclusions: [] },

@@ -34,7 +34,7 @@ export function buildSizeGuidePage({ chart, contact }: SizeGuidePageInput): Info
   return {
     slug: "huong-dan-chon-size",
     title: "Hướng dẫn chọn size",
-    updatedAt: "2026-11-28",
+    updatedAt: "2026-12-02",
     intro: chart.verified
       ? "Đối chiếu số đo của bạn với bảng size để chọn kích thước phù hợp."
       : "Cách tự đo vòng ngực, vòng eo và chiều dài áo để chọn kích thước phù hợp.",

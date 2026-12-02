@@ -49,7 +49,7 @@ export function buildReturnsPage({ windowDays, returns, contact }: ReturnsPageIn
   return {
     slug: "doi-tra",
     title: "Chính sách đổi trả",
-    updatedAt: "2026-11-28",
+    updatedAt: "2026-12-02",
     intro: "Thông tin về việc đổi trả sản phẩm tại MONO STUDIO.",
     sections: pruneSections([
       section(undefined, { type: "steps", items: steps.filter((step): step is InfoStep => step !== null) }),

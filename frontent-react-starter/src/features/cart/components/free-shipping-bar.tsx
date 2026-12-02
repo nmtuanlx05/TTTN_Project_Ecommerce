@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Dải miễn phí vận chuyển: thanh tiến trình theo `subtotal` so với `FREE_SHIPPING_THRESHOLD` (cùng hằng số với thanh thông báo). Đủ mức thì thanh đầy và đổi câu.
- * Dùng ở ngăn kéo và thẻ tóm tắt trang giỏ. CHƯA có phí vận chuyển thật ở backend (docs/storefront-design.md mục 13).
+ * Dùng ở ngăn kéo và thẻ tóm tắt trang giỏ. Ngưỡng là bản sao tay của backend (xem `lib/store-info.ts`).
  */
 function FreeShippingBar({ subtotal, className }: { subtotal: number; className?: string }) {
   const reached = subtotal >= FREE_SHIPPING_THRESHOLD
