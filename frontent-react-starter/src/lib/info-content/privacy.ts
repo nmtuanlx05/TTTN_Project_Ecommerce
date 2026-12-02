@@ -19,7 +19,7 @@ export function buildPrivacyPage({ privacy, carrierName, contact }: PrivacyPageI
   return {
     slug: "bao-mat",
     title: "Chính sách bảo mật",
-    updatedAt: "2026-11-28",
+    updatedAt: "2026-12-02",
     intro: "Chính sách này mô tả thông tin MONO STUDIO thu thập và cách thông tin được sử dụng.",
     sections: pruneSections([
       section("Thông tin chúng tôi thu thập", {
@@ -29,6 +29,9 @@ export function buildPrivacyPage({ privacy, carrierName, contact }: PrivacyPageI
           ["Ảnh đại diện (nếu bạn tải lên)."],
           ["Địa chỉ giao hàng."],
           ["Lịch sử đơn hàng."],
+          [
+            "Thông tin giao dịch chuyển khoản do ngân hàng hoặc cổng thanh toán gửi về (số tiền, nội dung chuyển khoản, và thông tin tài khoản người chuyển nếu có).",
+          ],
         ],
       }),
       section("Mục đích sử dụng", {
