@@ -226,7 +226,7 @@ Việc cần làm → file cần mở. Nội dung chữ không nằm trong compo
 | Đổi form nhận tin ở footer (chữ / hành vi) | `STORE.newsletter` ở `lib/store-info.ts` / `features/newsletter/` |
 | Điền dữ liệu chính sách của chủ shop | `STORE.contact` / `STORE.policies` ở `lib/store-info.ts`, bảng size ở `lib/size-chart.ts` (để `null`/`[]`/`false` thì mục tự ẩn) |
 | Sửa câu chữ hoặc thêm trang chính sách | câu chữ ở `lib/info-content/<trang>.ts`; trang mới: viết hàm dựng ở `lib/info-content/`, thêm slug vào `INFO_PAGE_SLUGS` và `INFO_PAGES` (`lib/info-pages.ts`), muốn hiện ở footer thì thêm vào `STORE.footer.policySlugs`; sửa nội dung thì sửa `updatedAt` |
-| Thêm cửa hàng cho trang /dia-chi | `STORE.stores` ở `lib/store-info.ts` |
+| Thêm cửa hàng cho trang /dia-chi | `STORE.stores` ở `lib/store-info.ts`; thẻ ở `components/storefront/store-entry.tsx`. Việc chủ shop còn phải điền: `docs/du-lieu-chu-shop.md` |
 | Thêm một trang storefront mới | `pages/storefront/<tên>/index.tsx` (mỏng) + một `<Route>` trong `routes/storefront-routes.tsx`; logic và dữ liệu ở `features/<tên>/` |
 | Đổi màu, cỡ chữ, khoảng cách, chuyển động | `src/global.css` (token), tra cách dùng ở `docs/storefront-design.md` |
 | Đổi bán kính bo góc storefront / hover đảo màu của nút | `src/global.css` (`.soft-ui`, `rounded-card/panel`, `@custom-variant soft`) / lớp `soft:` trong `components/ui/button.tsx` |
