@@ -1,12 +1,11 @@
-import { Headset, ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
+import { Truck, Undo2, Wallet, type LucideIcon } from "lucide-react"
 import type { AssuranceIcon, HomeAssurance } from "@/lib/home-content"
 
 /** Bảng icon dùng chung (cả dòng cam kết ở trang chi tiết sản phẩm). */
 const ICONS: Record<AssuranceIcon, LucideIcon> = {
   truck: Truck,
   return: Undo2,
-  headset: Headset,
-  shield: ShieldCheck,
+  payment: Wallet,
 }
 
 /** Một ô cam kết: biểu tượng (trang trí), tiêu đề, mô tả. */

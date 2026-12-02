@@ -8,6 +8,9 @@
  * chỉnh ở đây để đổi vùng giữ lại mà không sửa code.
  */
 
+import { formatNumber } from "@/lib/format"
+import { FREE_SHIPPING_THRESHOLD, RETURN_WINDOW_DAYS } from "@/lib/store-info"
+
 /** Ảnh tĩnh trong `public/home/`. */
 export interface HomeImage {
   src: string
@@ -49,7 +52,7 @@ export interface HomeTab {
   categorySlug?: string
 }
 
-export type AssuranceIcon = "truck" | "return" | "headset" | "shield"
+export type AssuranceIcon = "truck" | "return" | "payment"
 
 export interface HomeAssurance {
   icon: AssuranceIcon
@@ -134,13 +137,29 @@ const NEW_ARRIVALS_TABS: readonly HomeTab[] = [
   { id: "quan", label: "Quần mới", categorySlug: "quan" },
 ]
 
-/** NỘI DUNG MẪU, chờ xác nhận: cả bốn cam kết hệ thống CHƯA làm thật (bảng ở docs/storefront-design.md mục 13). */
-const ASSURANCES: readonly HomeAssurance[] = [
-  { icon: "truck", title: "Giao hàng nhanh toàn quốc", description: "Giao tận nơi trên mọi tỉnh thành." },
-  { icon: "return", title: "Đổi trả dễ dàng trong 30 ngày", description: "Đổi size hoặc trả hàng không phiền hà." },
-  { icon: "headset", title: "Hỗ trợ khách hàng 24/7", description: "Luôn sẵn sàng giải đáp mọi lúc bạn cần." },
-  { icon: "shield", title: "Cam kết chất lượng chính hãng", description: "Sản phẩm chính hãng từ MONO STUDIO." },
-]
+/**
+ * Ba cam kết ở dải cam kết trang chủ và thẻ thông tin trang chi tiết. Chỉ nói điều hệ thống/cửa hàng làm thật: ngưỡng miễn phí (backend tính),
+ * đổi trả thủ công qua liên hệ, hai cách thanh toán COD và chuyển khoản QR. Số lấy từ hằng số ở `lib/store-info.ts`.
+ */
+export function buildAssurances(freeThreshold: number, returnWindowDays: number): readonly HomeAssurance[] {
+  return [
+    {
+      icon: "truck",
+      title: `Miễn phí vận chuyển từ ${formatNumber(freeThreshold)}₫`,
+      description: "Phí vận chuyển hiện rõ ở bước thanh toán, trước khi đặt hàng.",
+    },
+    {
+      icon: "return",
+      title: `Đổi trả trong ${returnWindowDays} ngày`,
+      description: "Liên hệ cửa hàng để được hỗ trợ đổi size hoặc trả hàng.",
+    },
+    {
+      icon: "payment",
+      title: "Thanh toán linh hoạt",
+      description: "Thanh toán khi nhận hàng hoặc chuyển khoản qua mã QR.",
+    },
+  ]
+}
 
 export const HOME = {
   hero: { eyebrow: HERO_EYEBROW, slides: HERO_SLIDES },
@@ -148,5 +167,5 @@ export const HOME = {
   bestSellers: BEST_SELLERS_SECTION,
   story: STORY,
   newArrivals: { ...NEW_ARRIVALS_SECTION, tabs: NEW_ARRIVALS_TABS },
-  assurances: ASSURANCES,
+  assurances: buildAssurances(FREE_SHIPPING_THRESHOLD, RETURN_WINDOW_DAYS),
 } as const

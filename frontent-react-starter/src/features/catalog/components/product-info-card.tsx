@@ -4,8 +4,8 @@ import { HOME, type AssuranceIcon } from "@/lib/home-content"
 import type { CatalogProductDetail } from "../types"
 import { PurchasePanel, type AddToCartInput } from "./purchase-panel"
 
-/** Ba trong bốn cam kết của trang chủ (không thêm tuyên bố mới; vẫn thuộc bảng cam kết chờ xác nhận ở docs/storefront-design.md mục 13). */
-const PRODUCT_ASSURANCE_ICONS: readonly AssuranceIcon[] = ["truck", "return", "shield"]
+/** Các cam kết hiện ở thẻ thông tin (cùng nguồn với dải cam kết trang chủ, `HOME.assurances`; không thêm tuyên bố mới). */
+const PRODUCT_ASSURANCE_ICONS: readonly AssuranceIcon[] = ["truck", "return", "payment"]
 
 const BADGE = "inline-flex items-center gap-2 rounded-4xl bg-canvas px-3 py-1 text-caption text-ink"
 
