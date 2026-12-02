@@ -10,7 +10,7 @@ function FooterBottomBar() {
       <p className="text-caption text-ink-muted">
         Bản quyền © {new Date().getFullYear()} {STORE.name}.
       </p>
-      <nav aria-label="Điều khoản và bảo mật">
+      <nav aria-label="Chính sách">
         <ul className="flex items-center gap-4">
           {STORE.footer.legalLinks.map((link) => (
             <li key={link.slug}>

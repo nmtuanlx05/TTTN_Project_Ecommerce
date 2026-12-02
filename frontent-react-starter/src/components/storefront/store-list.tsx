@@ -5,7 +5,7 @@ import type { StoreLocation } from "@/lib/store-info"
 import { StateMessage } from "./state-message"
 import { StoreEntry } from "./store-entry"
 
-/** Danh sách cửa hàng. Chưa có cửa hàng nào (`STORE.stores` rỗng) thì hiện trạng thái rỗng, không bịa địa chỉ. */
+/** Lưới thẻ cửa hàng (2 cột từ `lg`; một cửa hàng thì thẻ nằm nửa trái như thiết kế). Chưa có cửa hàng nào (`STORE.stores` rỗng) thì hiện trạng thái rỗng, không bịa địa chỉ. */
 function StoreList({ stores }: { stores: StoreLocation[] }) {
   if (stores.length === 0) {
     return (
@@ -23,7 +23,7 @@ function StoreList({ stores }: { stores: StoreLocation[] }) {
   }
 
   return (
-    <div>
+    <div className="grid gap-6 lg:grid-cols-2">
       {stores.map((store) => (
         <StoreEntry key={`${store.name}-${store.address}`} store={store} />
       ))}

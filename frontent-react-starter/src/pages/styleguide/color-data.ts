@@ -3,6 +3,8 @@
  * Tỉ lệ tương phản tính sẵn bằng công thức WCAG 2.x trên đúng các mã hex này.
  */
 
+import { RETURN_WINDOW_DAYS } from "@/lib/store-info"
+
 export type Swatch = {
   token: string
   light: string
@@ -313,7 +315,7 @@ export const TYPE_SCALE: TypeStep[] = [
     lineHeight: "1.62",
     letterSpacing: "0",
     weight: "400",
-    sample: "Áo khoác dáng rộng, vải kaki dệt chéo, lót lưới thoáng. Đổi trả trong 30 ngày.",
+    sample: `Áo khoác dáng rộng, vải kaki dệt chéo, lót lưới thoáng. Đổi trả trong ${RETURN_WINDOW_DAYS} ngày.`,
     className: "text-body-lg",
   },
   {
