@@ -18,6 +18,9 @@ import { RegisterDto } from './dto/register.dto';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { Public } from './decorators/public.decorator';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiErrors } from '../swagger/api-envelope.decorator';
+import { LoginDocs, LogoutDocs, RefreshDocs } from '../swagger/flows/auth.docs';
 
 // Tùy chọn cookie dùng chung cho set và clear (clear phải trùng path/sameSite thì trình duyệt mới xóa)
 function baseCookieOptions(): CookieOptions {
@@ -36,6 +39,7 @@ function setRefreshCookie(res: Response, tokens: IssuedTokens) {
   });
 }
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -43,6 +47,7 @@ export class AuthController {
   // Chỉ trả user, không tự đăng nhập
   @Public()
   @Post('register')
+  @ApiErrors(409)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
@@ -51,6 +56,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)
+  @LoginDocs() // body do guard đọc nên phải khai trong tài liệu
   async login(
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) res: Response,
@@ -64,6 +70,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtRefreshGuard)
+  @RefreshDocs()
   async refresh(
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) res: Response,
@@ -75,6 +82,7 @@ export class AuthController {
 
   @Public()
   @Post('logout')
+  @LogoutDocs()
   @HttpCode(HttpStatus.OK)
   logout(@Res({ passthrough: true }) res: Response) {
     res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());
@@ -83,6 +91,7 @@ export class AuthController {
 
   @Get('me')
   // @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   me(@CurrentUser() user: AuthUser) {
     return user;
   }

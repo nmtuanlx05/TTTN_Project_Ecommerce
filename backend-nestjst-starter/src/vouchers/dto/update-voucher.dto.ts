@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { CreateVoucherDto } from './create-voucher.dto';
 
 // Mọi trường tùy chọn; không có isActive (bật/tắt qua PATCH /admin/vouchers/:id/status).

@@ -1,5 +1,6 @@
 import { parseFrontendUrl, readMailConfig } from '../mail/mail.config';
 import { assertWorkerFlag, parseRedisUrl } from '../queue/queue.config';
+import { assertSwaggerFlag } from '../swagger/swagger.config';
 import { ENV_FILE } from './env-file';
 
 const asString = (value: unknown) =>
@@ -41,6 +42,9 @@ export function validateEnv(
   // Thông báo lỗi chỉ nêu TÊN biến, không lộ MAIL_PASSWORD/MAIL_USER/MAIL_FROM.
   readMailConfig((key) => asString(config[key]));
   parseFrontendUrl(asString(config.FRONTEND_URL));
+
+  // Tài liệu API (tùy chọn, mặc định tắt)
+  assertSwaggerFlag(asString(config.SWAGGER_ENABLED));
 
   // Biến Cloudinary đều tùy chọn: thiếu khóa KHÔNG làm dừng app, chỉ tắt tải ảnh (503 STORAGE_NOT_CONFIGURED).
 
