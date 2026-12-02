@@ -20,6 +20,7 @@ import {
   ApiErrors,
   ApiPaginatedEnvelope,
 } from '../swagger/api-envelope.decorator';
+import { UpdateOrderStatusDocs } from '../swagger/flows/orders.docs';
 
 // ADMIN và STAFF xử lý mọi đơn (docs/01)
 @ApiTags('Admin Orders')
@@ -43,7 +44,7 @@ export class AdminOrdersController {
   }
 
   @Patch(':id/status')
-  @ApiErrors(404, 409)
+  @UpdateOrderStatusDocs()
   updateStatus(
     @Param('id', parseIdPipe) id: number,
     @Body() dto: UpdateOrderStatusDto,

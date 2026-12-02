@@ -20,6 +20,7 @@ import { LocalAuthGuard } from './guards/local-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiErrors } from '../swagger/api-envelope.decorator';
+import { LoginDocs, LogoutDocs, RefreshDocs } from '../swagger/flows/auth.docs';
 
 // Tùy chọn cookie dùng chung cho set và clear (clear phải trùng path/sameSite thì trình duyệt mới xóa)
 function baseCookieOptions(): CookieOptions {
@@ -55,6 +56,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)
+  @LoginDocs() // body do guard đọc nên phải khai trong tài liệu
   async login(
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) res: Response,
@@ -68,6 +70,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtRefreshGuard)
+  @RefreshDocs()
   async refresh(
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) res: Response,
@@ -79,6 +82,7 @@ export class AuthController {
 
   @Public()
   @Post('logout')
+  @LogoutDocs()
   @HttpCode(HttpStatus.OK)
   logout(@Res({ passthrough: true }) res: Response) {
     res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());

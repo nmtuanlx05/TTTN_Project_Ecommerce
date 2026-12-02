@@ -22,6 +22,13 @@ import {
   ApiErrors,
   ApiPaginatedEnvelope,
 } from '../swagger/api-envelope.decorator';
+import { ApiIdempotencyKey } from '../swagger/flows/idempotency-key.decorator';
+import {
+  CancelOrderDocs,
+  CreateOrderDocs,
+  PreviewOrderDocs,
+} from '../swagger/flows/orders.docs';
+import { OrderPaymentDocs } from '../swagger/flows/payments.docs';
 
 // Đơn của khách: chỉ CUSTOMER, id luôn lấy từ token. Route cố định (preview) đặt trước route có :code.
 @ApiTags('Orders')
@@ -34,14 +41,15 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post('preview')
-  @ApiErrors(409)
+  @PreviewOrderDocs()
   preview(@Body() dto: PreviewOrderDto, @CurrentUser() user: AuthUser) {
     return this.ordersService.preview(user.id, dto);
   }
 
   // Header Idempotency-Key tùy chọn: gửi lại cùng key trả đúng đơn đã tạo
   @Post()
-  @ApiErrors(409)
+  @CreateOrderDocs()
+  @ApiIdempotencyKey()
   create(
     @Body() dto: CreateOrderDto,
     @CurrentUser() user: AuthUser,
@@ -70,7 +78,7 @@ export class OrdersController {
 
   // Thông tin chuyển khoản + chuỗi QR cho đơn online (state: AWAITING_PAYMENT | PAID | EXPIRED | CANCELLED)
   @Get(':code/payment')
-  @ApiErrors(404, 409)
+  @OrderPaymentDocs()
   payment(@Param('code') code: string, @CurrentUser() user: AuthUser) {
     return this.ordersService.getPaymentInfo(user.id, code);
   }
@@ -83,7 +91,7 @@ export class OrdersController {
   }
 
   @Post(':code/cancel')
-  @ApiErrors(404, 409)
+  @CancelOrderDocs()
   cancel(
     @Param('code') code: string,
     @Body() dto: CancelOrderDto,

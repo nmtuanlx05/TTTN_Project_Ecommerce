@@ -22,6 +22,7 @@ import {
   ApiErrors,
   ApiPaginatedEnvelope,
 } from '../swagger/api-envelope.decorator';
+import { ConfirmPaymentDocs } from '../swagger/flows/payments.docs';
 
 // Chỉ ADMIN (không STAFF): xử lý tiền thật
 @ApiTags('Payments')
@@ -34,7 +35,7 @@ export class AdminPaymentsController {
 
   @Post('orders/:id/confirm-payment')
   @HttpCode(200)
-  @ApiErrors(404, 409)
+  @ConfirmPaymentDocs()
   confirmPayment(
     @Param('id', parseIdPipe) id: number,
     @Body() dto: ConfirmPaymentDto,

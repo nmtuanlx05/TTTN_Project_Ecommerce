@@ -1,11 +1,27 @@
-import { Controller, Get, INestApplication, Post } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  INestApplication,
+  Post,
+  Type,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { configureApp } from '../src/app.setup';
+import { LoginDto } from '../src/auth/dto/login.dto';
 import { Public } from '../src/auth/decorators/public.decorator';
+import { LocationsService } from '../src/locations/locations.service';
+import { CancelOrderDto } from '../src/orders/dto/cancel-order.dto';
+import { CreateOrderDto } from '../src/orders/dto/create-order.dto';
+import { PreviewOrderDto } from '../src/orders/dto/preview-order.dto';
+import { UpdateOrderStatusDto } from '../src/orders/dto/update-order-status.dto';
+import { IDEMPOTENCY_KEY_REGEX } from '../src/orders/orders.constants';
+import { calculatePricing } from '../src/orders/orders.pricing';
+import { ConfirmPaymentDto } from '../src/payments/dto/confirm-payment.dto';
 import { MediaCleanupCron } from '../src/media/media-cleanup.cron';
 import { PaymentExpiryCron } from '../src/payments/payment-expiry.cron';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -17,6 +33,7 @@ import { collectRouteAccess } from '../src/swagger/apply-access-docs';
 import { buildOpenApiDocument } from '../src/swagger/build-document';
 import { PaginationMeta } from '../src/swagger/schemas';
 import { setupSwagger } from '../src/swagger/setup-swagger';
+import { UPLOAD_FIELD } from '../src/uploads/upload.config';
 import {
   FakeEmailQueueService,
   FakeQueueModule,
@@ -69,7 +86,6 @@ const PUBLIC_OPERATIONS = [
   'POST /auth/logout',
   'POST /auth/refresh',
   'POST /auth/register',
-  'POST /payments/webhook/sepay',
 ];
 
 const PAGINATED_OPERATIONS = [
@@ -86,25 +102,35 @@ const PAGINATED_OPERATIONS = [
   'GET /wishlist',
 ];
 
+interface Schema {
+  $ref?: string;
+  type?: string;
+  format?: string;
+  pattern?: string;
+  description?: string;
+  required?: string[];
+  properties?: Record<string, Schema>;
+}
+
+interface Content {
+  schema?: Schema;
+  examples?: Record<string, { value: unknown }>;
+}
+
 interface Operation {
   tags?: string[];
+  summary?: string;
   description?: string;
   security?: Record<string, string[]>[];
-  parameters?: { name: string; required?: boolean }[];
-  responses: Record<
-    string,
-    {
-      content?: Record<
-        string,
-        {
-          schema?: {
-            $ref?: string;
-            properties?: Record<string, { $ref?: string; type?: string }>;
-          };
-        }
-      >;
-    }
-  >;
+  parameters?: {
+    name: string;
+    in?: string;
+    required?: boolean;
+    description?: string;
+    schema?: Schema;
+  }[];
+  requestBody?: { content: Record<string, Content> };
+  responses: Record<string, { content?: Record<string, Content> }>;
 }
 
 const operationsOf = (document: OpenAPIObject) =>
@@ -208,7 +234,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         title: 'Mono Studio API',
         version: '1.0',
       });
-      expect(operations.size).toBe(68);
+      expect(operations.size).toBe(66);
       for (const key of [
         'POST /auth/login',
         'GET /products',
@@ -226,11 +252,21 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
       }
     });
 
-    it('đủ 14 tag đúng thứ tự; mỗi endpoint (trừ GET /) thuộc đúng một tag', () => {
+    it('ẩn webhook SePay và GET /, route vẫn còn trong app', async () => {
+      expect(operations.has('GET /')).toBe(false);
+      expect(operations.has('POST /payments/webhook/sepay')).toBe(false);
+      expect(Object.keys(document.paths)).not.toContain('/');
+      // Chỉ ẩn khỏi tài liệu: GET / vẫn đòi đăng nhập như trước
+      await request(app.getHttpServer()).get('/').expect(401);
+      expect(
+        collectRouteAccess(app).has('SepayWebhookController_receive'),
+      ).toBe(true);
+    });
+
+    it('đủ 14 tag đúng thứ tự; mỗi endpoint thuộc đúng một tag', () => {
       expect(document.tags?.map((tag) => tag.name)).toEqual(TAGS);
       const used = new Set<string>();
       for (const [key, operation] of operations) {
-        if (key === 'GET /') continue;
         expect([key, operation.tags?.length]).toEqual([key, 1]);
         used.add(operation.tags![0]);
       }
@@ -254,6 +290,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         .map(([key]) => key)
         .sort();
       expect(withoutBearer).toEqual([...PUBLIC_OPERATIONS].sort());
+      expect(operations.size - withoutBearer.length).toBe(56);
     });
 
     it('ghi quyền truy cập theo @Roles/@Public thật', () => {
@@ -326,6 +363,187 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         'errors',
       ]);
       expect(schemas.FieldErrorItem).toBeDefined();
+    });
+
+    it('đăng nhập có body LoginDto; refresh dùng cookie và nói rõ', () => {
+      const login = operations.get('POST /auth/login')!;
+      expect(login.requestBody?.content['application/json'].schema?.$ref).toBe(
+        '#/components/schemas/LoginDto',
+      );
+      const refresh = operations.get('POST /auth/refresh')!;
+      expect(refresh.security).toEqual([{ 'refresh-cookie': [] }]);
+      expect(refresh.description).toContain('refresh_token');
+      expect(refresh.description).toContain('yêu cầu cookie');
+      expect(refresh.description).not.toContain('không cần đăng nhập');
+      expect(Object.keys(refresh.responses)).toContain('401');
+      expect(operations.get('POST /auth/logout')!.description).toContain(
+        'refresh_token',
+      );
+    });
+
+    it.each([
+      ['POST /uploads/products', '5 MB', ['403']],
+      ['POST /uploads/avatars', '2 MB', []],
+    ])('%s là multipart, một ô file, tối đa %s', (key, limit, extra) => {
+      const operation = operations.get(key)!;
+      expect(Object.keys(operation.requestBody!.content)).toEqual([
+        'multipart/form-data',
+      ]);
+      const body =
+        operation.requestBody!.content['multipart/form-data'].schema!;
+      expect(body.required).toEqual([UPLOAD_FIELD]);
+      expect(Object.keys(body.properties!)).toEqual([UPLOAD_FIELD]);
+      expect(body.properties![UPLOAD_FIELD]).toMatchObject({
+        type: 'string',
+        format: 'binary',
+      });
+      expect(body.properties![UPLOAD_FIELD].description).toContain(limit);
+      expect(
+        Object.keys(operation.responses)
+          .filter((status) => !status.startsWith('2'))
+          .sort(),
+      ).toEqual(['400', '401', ...extra, '413', '415', '429', '502', '503']);
+    });
+
+    it('idempotency-key là header tùy chọn duy nhất của POST /orders', () => {
+      const headers = operations
+        .get('POST /orders')!
+        .parameters!.filter((p) => p.in === 'header');
+      expect(headers).toHaveLength(1);
+      expect(headers[0]).toMatchObject({
+        name: 'idempotency-key',
+        required: false,
+        schema: { pattern: IDEMPOTENCY_KEY_REGEX.source },
+      });
+      expect(headers[0].description).toContain('không tạo đơn mới');
+    });
+
+    describe('7 luồng chính', () => {
+      const FLOWS: [string, string, Type | null][] = [
+        ['POST /auth/login', '200', LoginDto],
+        ['POST /orders/preview', '201', PreviewOrderDto],
+        ['POST /orders', '201', CreateOrderDto],
+        ['GET /orders/{code}/payment', '200', null],
+        ['POST /orders/{code}/cancel', '201', CancelOrderDto],
+        ['POST /admin/orders/{id}/confirm-payment', '200', ConfirmPaymentDto],
+        ['PATCH /admin/orders/{id}/status', '200', UpdateOrderStatusDto],
+      ];
+      const examplesOf = (content?: Content) =>
+        Object.values(content?.examples ?? {}).map((e) => e.value);
+
+      it.each(FLOWS)(
+        '%s có mô tả, ví dụ thành công và ví dụ lỗi',
+        (key, status) => {
+          const operation = operations.get(key)!;
+          expect(operation.summary).toBeTruthy();
+          for (const heading of ['Ai gọi', 'Điều kiện', 'Tác dụng phụ']) {
+            expect(operation.description).toContain(heading);
+          }
+          expect(
+            Object.keys(operation.responses).filter((s) => s.startsWith('2')),
+          ).toEqual([status]);
+          const success = examplesOf(
+            operation.responses[status].content?.['application/json'],
+          );
+          expect(success.length).toBeGreaterThan(0);
+          for (const value of success) {
+            expect(value).toMatchObject({ success: true });
+          }
+          const errors = Object.entries(operation.responses).flatMap(
+            ([code, response]) =>
+              examplesOf(response.content?.['application/json']).map(
+                (value) => [code, value] as const,
+              ),
+          );
+          const failures = errors.filter(([code]) => !code.startsWith('2'));
+          expect(failures.length).toBeGreaterThan(0);
+          for (const [code, value] of failures) {
+            expect(value).toMatchObject({
+              success: false,
+              statusCode: Number(code),
+            });
+          }
+        },
+      );
+
+      it.each(FLOWS.filter(([, , dto]) => dto !== null))(
+        '%s: ví dụ request qua được ValidationPipe thật',
+        async (key, _, dto) => {
+          const examples = examplesOf(
+            operations.get(key)!.requestBody?.content['application/json'],
+          );
+          expect(examples.length).toBeGreaterThan(0);
+          const pipe = new ValidationPipe({
+            whitelist: true,
+            forbidNonWhitelisted: true,
+            transform: true,
+          });
+          for (const example of examples) {
+            await expect(
+              pipe.transform(structuredClone(example), {
+                type: 'body',
+                metatype: dto!,
+              }),
+            ).resolves.toBeDefined();
+          }
+        },
+      );
+
+      interface OrderExample {
+        subtotal: number;
+        discountAmount: number;
+        shippingFee: number;
+        totalAmount: number;
+        items: { quantity: number; lineTotal: number }[];
+      }
+
+      it('tiền trong ví dụ khớp cách tính thật; địa chỉ ví dụ hợp lệ', () => {
+        for (const [key, status] of [
+          ['POST /orders/preview', '201'],
+          ['POST /orders', '201'],
+        ]) {
+          const content =
+            operations.get(key)!.responses[status].content?.[
+              'application/json'
+            ];
+          expect(examplesOf(content).length).toBeGreaterThan(0);
+          for (const value of examplesOf(content)) {
+            const data = (value as { data: OrderExample }).data;
+            const subtotal = data.items.reduce(
+              (sum, i) => sum + i.lineTotal,
+              0,
+            );
+            expect(data.subtotal).toBe(subtotal);
+            const rule = data.discountAmount
+              ? {
+                  discountType: 'PERCENT' as const,
+                  discountValue: 10,
+                  maxDiscount: 50_000,
+                }
+              : null;
+            expect(calculatePricing(subtotal, rule)).toEqual({
+              subtotal: data.subtotal,
+              discountAmount: data.discountAmount,
+              shippingFee: data.shippingFee,
+              totalAmount: data.totalAmount,
+            });
+          }
+        }
+        for (const body of examplesOf(
+          operations.get('POST /orders')!.requestBody!.content[
+            'application/json'
+          ],
+        )) {
+          const dto = body as CreateOrderDto;
+          expect(() =>
+            new LocationsService().resolveAddress(
+              dto.provinceCode,
+              dto.districtCode,
+              dto.wardCode,
+            ),
+          ).not.toThrow();
+        }
+      });
     });
 
     // Chốt chặn phụ thuộc nội bộ: Nest đổi cấu trúc container thì phải báo lỗi, không lặng lẽ sinh tài liệu thiếu

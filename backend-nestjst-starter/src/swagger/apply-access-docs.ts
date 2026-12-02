@@ -7,9 +7,11 @@ import type {
   ResponseObject,
   SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { REFRESH_COOKIE_NAME } from '../auth/auth.constants';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { envelopeSchema, errorResponse, ErrorStatus } from './envelope';
+import { REFRESH_COOKIE_SECURITY } from './swagger.config';
 
 // Hậu xử lý tài liệu từ metadata THẬT của route, để không phải chép tay ở từng endpoint (và không lệch với code):
 //  - ghi quyền truy cập vào mô tả;
@@ -88,7 +90,14 @@ export function collectRouteAccess(
   return routes;
 }
 
-function describeAccess({ isPublic, roles }: RouteAccess): string {
+function describeAccess(
+  { isPublic, roles }: RouteAccess,
+  usesRefreshCookie: boolean,
+): string {
+  // @Public về mặt access token, nhưng guard riêng vẫn đòi cookie refresh
+  if (usesRefreshCookie) {
+    return `**Quyền:** không cần access token; yêu cầu cookie \`${REFRESH_COOKIE_NAME}\` còn hiệu lực.`;
+  }
   if (isPublic) return '**Quyền:** công khai, không cần đăng nhập.';
   if (roles.length > 0) return `**Quyền:** ${roles.join(', ')}.`;
   return '**Quyền:** mọi tài khoản đã đăng nhập.';
@@ -128,7 +137,13 @@ function relaxDefaultedQueries(operation: OperationObject) {
 }
 
 function applyToOperation(operation: OperationObject, access: RouteAccess) {
-  operation.description = [operation.description, describeAccess(access)]
+  const usesRefreshCookie = Boolean(
+    operation.security?.some((item) => REFRESH_COOKIE_SECURITY in item),
+  );
+  operation.description = [
+    operation.description,
+    describeAccess(access, usesRefreshCookie),
+  ]
     .filter(Boolean)
     .join('\n\n');
   relaxDefaultedQueries(operation);

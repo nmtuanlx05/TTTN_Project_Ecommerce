@@ -13,6 +13,11 @@ export const ERROR_DESCRIPTIONS = {
   403: 'Không có quyền thực hiện thao tác',
   404: 'Không tìm thấy dữ liệu',
   409: 'Xung đột với trạng thái hoặc dữ liệu hiện tại',
+  413: 'File quá lớn',
+  415: 'Định dạng file không được hỗ trợ',
+  429: 'Vượt hạn mức sử dụng',
+  502: 'Dịch vụ lưu trữ ảnh gặp lỗi',
+  503: 'Chức năng chưa được cấu hình',
 } as const;
 
 export type ErrorStatus = keyof typeof ERROR_DESCRIPTIONS;

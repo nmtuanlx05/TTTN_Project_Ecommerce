@@ -12,7 +12,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { PaymentConfigService } from './payment-config.service';
 import { PaymentsService } from './payments.service';
 import { isValidApiKeyHeader, parseSepayWebhook } from './sepay.adapter';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 
 // Webhook SePay: công khai (không JWT) nhưng xác thực bằng khóa API. Không có rate limit theo IP ở app này,
 // nên các lần SePay gửi lại không bị chặn. Không log khóa, số tài khoản hay nội dung payload.
@@ -28,6 +28,7 @@ export class SepayWebhookController {
 
   @Public()
   @Post('sepay')
+  @ApiExcludeEndpoint() // webhook chỉ dành cho SePay, không công bố trong tài liệu
   @HttpCode(200)
   async receive(
     @Headers('authorization') authorization: string | undefined,
