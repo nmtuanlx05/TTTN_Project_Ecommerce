@@ -1,6 +1,7 @@
 import { useId } from "react"
-import { useToast } from "@/components/ui/toast"
-import { STORE } from "@/lib/store-info"
+import { ArrowUpRight } from "lucide-react"
+import { Link } from "react-router-dom"
+import { infoPageHref } from "@/lib/info-pages"
 import { cn } from "@/lib/utils"
 import type { CatalogVariant } from "../types"
 import {
@@ -24,7 +25,8 @@ const AXES: ReadonlyArray<{ axis: Axis; label: string }> = [
  * Hai nhóm chọn: màu (chấm màu theo `colorHex` của biến thể; chưa có mã thì nút chữ) rồi size (pill). Nhãn nhóm ghi kèm giá trị đang chọn.
  * `inStockOnly` (hộp thoại "Thêm nhanh"): giá trị hết hàng bị mờ và không chọn được, lựa chọn luôn rơi vào biến thể còn hàng.
  * `compact` (vùng chọn trong thẻ của ngăn kéo yêu thích, ~12rem): khoảng cách nhỏ hơn, bỏ link hướng dẫn size và bỏ nhóm chỉ có MỘT giá trị (vd. sản phẩm một màu), lựa chọn vẫn đầy đủ.
- * Link "Hướng dẫn chọn size" là STUB: chỉ hiện toast "chưa có tính năng" (docs/storefront-design.md mục 13), không bịa bảng số đo.
+ * Link "Hướng dẫn chọn size" mở trang /thong-tin/huong-dan-chon-size ở TAB MỚI: khách không mất size/màu đang chọn (state của `PurchasePanel`)
+ * và hộp thoại "Thêm nhanh" không bị đóng. Có chữ ẩn "(mở tab mới)" cho trình đọc màn hình.
  */
 function VariantPicker({
   variants,
@@ -40,7 +42,6 @@ function VariantPicker({
   compact?: boolean
 }) {
   const id = useId()
-  const toast = useToast()
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-4" : "gap-6")}>
@@ -51,18 +52,16 @@ function VariantPicker({
               {label} <span className="ml-1 font-normal normal-case text-ink-muted">{choice[axis]}</span>
             </p>
             {axis === "size" && !compact ? (
-              <button
-                type="button"
-                onClick={() =>
-                  toast.add({
-                    title: STORE.comingSoon.sizeGuide,
-                    data: { tone: "info" },
-                  })
-                }
-                className="inline-flex min-h-control items-center text-caption text-ink-muted underline underline-offset-4 transition-colors duration-(--motion-fast) ease-smooth hover:text-ink"
+              <Link
+                to={infoPageHref("huong-dan-chon-size")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-control items-center gap-1 text-caption text-ink-muted underline underline-offset-4 transition-colors duration-(--motion-fast) ease-smooth hover:text-ink"
               >
                 Hướng dẫn chọn size
-              </button>
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                <span className="sr-only"> (mở tab mới)</span>
+              </Link>
             ) : null}
           </div>
           <OptionChipGroup
