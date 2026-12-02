@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { setupSwagger } from './swagger/setup-swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -16,6 +17,8 @@ async function bootstrap() {
   // Cố ý đặt ở đây, KHÔNG đặt trong configureApp: hàm đó dùng chung với các e2e, mỗi lần dựng app trong Jest sẽ thêm
   // listener tín hiệu vào process (cảnh báo MaxListeners, giữ tiến trình sống).
   app.enableShutdownHooks();
+  // Tài liệu API: mặc định tắt, chỉ bật khi SWAGGER_ENABLED=true
+  setupSwagger(app);
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();

@@ -21,8 +21,15 @@ import { QueryInventoryDto } from './dto/query-inventory.dto';
 import { QueryMovementsDto } from './dto/query-movements.dto';
 import { UpdateMinStockDto } from './dto/update-min-stock.dto';
 import { InventoryService } from './inventory.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiErrors,
+  ApiPaginatedEnvelope,
+} from '../swagger/api-envelope.decorator';
 
 // JwtAuthGuard đã bật toàn cục nên chỉ cần RolesGuard. Route cố định (summary) đặt trước route có :variantId.
+@ApiTags('Inventory')
+@ApiBearerAuth()
 @Controller('admin/inventory')
 @UseGuards(RolesGuard)
 @Roles('ADMIN', 'STAFF')
@@ -30,6 +37,7 @@ export class AdminInventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
   @Get()
+  @ApiPaginatedEnvelope()
   findAll(@Query() query: QueryInventoryDto) {
     return this.inventoryService.findAll(query);
   }
@@ -40,6 +48,7 @@ export class AdminInventoryController {
   }
 
   @Post(':variantId/import')
+  @ApiErrors(404, 409)
   importStock(
     @Param('variantId', parseIdPipe) variantId: number,
     @Body() dto: ImportStockDto,
@@ -49,6 +58,7 @@ export class AdminInventoryController {
   }
 
   @Post(':variantId/export')
+  @ApiErrors(404, 409)
   exportStock(
     @Param('variantId', parseIdPipe) variantId: number,
     @Body() dto: ExportStockDto,
@@ -58,6 +68,7 @@ export class AdminInventoryController {
   }
 
   @Post(':variantId/adjust')
+  @ApiErrors(404, 409)
   adjustStock(
     @Param('variantId', parseIdPipe) variantId: number,
     @Body() dto: AdjustStockDto,
@@ -67,6 +78,7 @@ export class AdminInventoryController {
   }
 
   @Patch(':variantId/min-stock')
+  @ApiErrors(404)
   updateMinStock(
     @Param('variantId', parseIdPipe) variantId: number,
     @Body() { minStock }: UpdateMinStockDto,
@@ -75,6 +87,8 @@ export class AdminInventoryController {
   }
 
   @Get(':variantId/movements')
+  @ApiPaginatedEnvelope()
+  @ApiErrors(404)
   findMovements(
     @Param('variantId', parseIdPipe) variantId: number,
     @Query() query: QueryMovementsDto,

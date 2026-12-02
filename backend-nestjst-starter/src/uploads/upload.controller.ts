@@ -11,8 +11,11 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { MediaService } from '../media/media.service';
 import { UploadFileInterceptor } from './upload-file.interceptor';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 // JwtAuthGuard đã bật toàn cục nên chỉ cần RolesGuard. Guard chạy trước Multer: chưa qua phân quyền thì không nhận file nào.
+@ApiTags('Uploads')
+@ApiBearerAuth()
 @Controller('uploads')
 @UseGuards(RolesGuard)
 export class UploadController {

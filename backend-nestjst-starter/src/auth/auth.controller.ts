@@ -18,6 +18,8 @@ import { RegisterDto } from './dto/register.dto';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { Public } from './decorators/public.decorator';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiErrors } from '../swagger/api-envelope.decorator';
 
 // Tùy chọn cookie dùng chung cho set và clear (clear phải trùng path/sameSite thì trình duyệt mới xóa)
 function baseCookieOptions(): CookieOptions {
@@ -36,6 +38,7 @@ function setRefreshCookie(res: Response, tokens: IssuedTokens) {
   });
 }
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -43,6 +46,7 @@ export class AuthController {
   // Chỉ trả user, không tự đăng nhập
   @Public()
   @Post('register')
+  @ApiErrors(409)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
@@ -83,6 +87,7 @@ export class AuthController {
 
   @Get('me')
   // @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   me(@CurrentUser() user: AuthUser) {
     return user;
   }

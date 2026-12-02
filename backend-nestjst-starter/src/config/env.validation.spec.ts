@@ -118,4 +118,18 @@ describe('validateEnv', () => {
       expect(message).not.toContain('hunter2');
     });
   });
+
+  describe('Tài liệu API (SWAGGER_ENABLED, tùy chọn)', () => {
+    it.each([undefined, '', 'true', 'false'])('nhận %p', (value) => {
+      expect(() =>
+        validateEnv({ ...BASE, SWAGGER_ENABLED: value }),
+      ).not.toThrow();
+    });
+
+    it.each(['TRUE', '1', 'yes'])('giá trị lạ %p thì dừng', (value) => {
+      expect(() => validateEnv({ ...BASE, SWAGGER_ENABLED: value })).toThrow(
+        /SWAGGER_ENABLED/,
+      );
+    });
+  });
 });
