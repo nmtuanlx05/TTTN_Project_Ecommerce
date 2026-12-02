@@ -9,11 +9,24 @@ import type { InfoPageSlug } from "@/lib/info-pages"
 export const FREE_SHIPPING_THRESHOLD = 500_000
 
 /**
+ * Phí vận chuyển (VND) cho đơn có tạm tính dưới `FREE_SHIPPING_THRESHOLD`, như nhau ở mọi tỉnh thành. Chỉ dùng để VIẾT chính sách
+ * (trang /thong-tin/van-chuyen); số tiền ở bước thanh toán luôn lấy từ backend (`POST /orders/preview`).
+ * PHẢI KHỚP backend `backend-nestjst-starter/src/orders/orders.constants.ts` (`SHIPPING_FEE`); đổi một bên thì đổi cả bên kia.
+ */
+export const SHIPPING_FEE = 30_000
+
+/** Số ngày khách được yêu cầu đổi trả, tính từ ngày nhận hàng (chủ shop đã xác nhận 30 ngày). Đổi trả xử lý thủ công qua liên hệ. */
+export const RETURN_WINDOW_DAYS = 30
+
+/**
  * Nội dung cửa hàng: MỘT file duy nhất. Header, footer, tiêu đề tab, logo chữ đều đọc từ đây,
  * không viết lại tên hay khẩu hiệu ở nơi khác. Nội dung riêng của trang chủ (slide hero, khối, cam kết, đường dẫn ảnh) ở `lib/home-content.ts`.
+ *
+ * DỮ LIỆU CHỦ SHOP ĐIỀN nằm ở file này (`STORE.contact`, `STORE.stores`, `STORE.policies`) và bảng size ở `lib/size-chart.ts`.
+ * Quy tắc: chưa có dữ liệu thật thì để `null` / `[]` / `false` — câu hoặc mục tương ứng trên website TỰ ẨN, không bao giờ bịa hay để chữ chờ.
  */
 
-interface StoreContact {
+export interface StoreContact {
   email: string | null
   phone: string | null
   address: string | null
@@ -74,10 +87,43 @@ interface StoreNewsletter {
   submitLabel: string
 }
 
-/** Thông báo (toast, tone info) của các điểm tương tác GIẢ chưa có tính năng thật; cùng giọng "… sẽ sớm có mặt" (docs/storefront-design.md mục 13). */
-interface StoreComingSoon {
-  /** Link "Hướng dẫn chọn size" ở trang chi tiết sản phẩm. */
-  sizeGuide: string
+/** Một dòng thời gian giao dự kiến, vd. `{ area: "Nội thành Hà Nội", time: "1–2 ngày" }`. */
+export interface DeliveryTime {
+  area: string
+  time: string
+}
+
+/**
+ * Tham số các trang chính sách (/thong-tin/*). CHỦ SHOP ĐIỀN; để `null` / `[]` / `false` thì câu hoặc mục tương ứng ẩn.
+ * Mỗi chuỗi là MỘT câu hoàn chỉnh (viết hoa đầu câu, có dấu chấm), hiện nguyên văn.
+ */
+export interface StorePolicies {
+  returns: {
+    /** Bước "Điều kiện sản phẩm", vd. "Sản phẩm còn nguyên tem mác, chưa giặt, chưa qua sử dụng." */
+    productConditions: string | null
+    /** Bước "Chi phí vận chuyển đổi trả", vd. "Cửa hàng chịu phí khi sản phẩm lỗi; các trường hợp khác khách chịu phí." */
+    shippingCostBearer: string | null
+    /** Mục "Các trường hợp không áp dụng", mỗi phần tử một dòng. */
+    exclusions: string[]
+  }
+  shipping: {
+    /** Mục "Khu vực giao hàng", vd. "Toàn quốc." */
+    deliveryArea: string | null
+    /** Bảng "Thời gian giao hàng dự kiến". */
+    deliveryTimes: DeliveryTime[]
+    /** Tên đơn vị vận chuyển; hiện ở trang bảo mật (mục "Bên nhận dữ liệu để vận hành"). */
+    carrierName: string | null
+  }
+  privacy: {
+    /** `true` khi chủ shop XÁC NHẬN không bán dữ liệu cá nhân: hiện khối "Chúng tôi không bán dữ liệu cá nhân của bạn." */
+    noSaleConfirmed: boolean
+    /** Câu về xóa dữ liệu ở mục "Quyền của bạn". Hệ thống CHƯA có cơ chế xóa: chỉ điền khi cửa hàng thật sự làm được. */
+    deletionPolicy: string | null
+    /** Mục "Thời gian lưu trữ", vd. "Dữ liệu đơn hàng được lưu 5 năm để phục vụ đối soát." */
+    retentionPeriod: string | null
+    /** Email nhận yêu cầu về dữ liệu cá nhân; để `null` thì dùng `contact.email`. */
+    email: string | null
+  }
 }
 
 interface StoreInfo {
@@ -91,7 +137,6 @@ interface StoreInfo {
   announcements: string[]
   footer: StoreFooter
   newsletter: StoreNewsletter
-  comingSoon: StoreComingSoon
   /** Thứ tự và nội dung thanh điều hướng (header từ `xl`, ngăn kéo dưới `xl`). */
   navItems: StoreNavItem[]
   /** Danh sách cửa hàng cho trang /dia-chi. ĐỂ RỖNG cho tới khi chủ cửa hàng cung cấp thông tin thật. */
@@ -99,6 +144,8 @@ interface StoreInfo {
   /** Chưa có thông tin thật: để `null`, footer hiện `contactPending`. Điền vào đây khi có. */
   contact: StoreContact
   contactPending: string
+  /** Tham số trang chính sách. CHỦ SHOP ĐIỀN (xem `StorePolicies`). */
+  policies: StorePolicies
 }
 
 export const STORE: StoreInfo = {
@@ -115,19 +162,13 @@ export const STORE: StoreInfo = {
     ordersLink: { label: "Đơn hàng của tôi", href: ACCOUNT_ORDERS_PATH },
     policiesTitle: "Chính sách khách hàng",
     policySlugs: ["doi-tra", "van-chuyen", "huong-dan-chon-size", "bao-mat"],
-    legalLinks: [
-      { label: "Điều khoản", slug: "dieu-khoan" },
-      { label: "Bảo mật", slug: "bao-mat" },
-    ],
+    legalLinks: [{ label: "Bảo mật", slug: "bao-mat" }],
   },
   newsletter: {
     title: "Đăng ký nhận tin",
     description: "Nhận ngay ưu đãi 10% cho đơn hàng đầu tiên và cập nhật bộ sưu tập mới.",
     emailLabel: "Email của bạn",
     submitLabel: "ĐĂNG KÝ",
-  },
-  comingSoon: {
-    sizeGuide: "Hướng dẫn chọn size sẽ sớm có mặt",
   },
   // Slug "phu-kien" và "qua-tang" là slug mà backend sẽ sinh từ tên danh mục; mục chỉ hiện khi danh mục đó có trong GET /categories.
   navItems: [
@@ -141,4 +182,10 @@ export const STORE: StoreInfo = {
   stores: [],
   contact: { email: null, phone: null, address: null, hours: null },
   contactPending: "Thông tin liên hệ đang được cập nhật",
+  // CHỦ SHOP ĐIỀN. Chưa có thì giữ null / [] / false: mục tương ứng tự ẩn.
+  policies: {
+    returns: { productConditions: null, shippingCostBearer: null, exclusions: [] },
+    shipping: { deliveryArea: null, deliveryTimes: [], carrierName: null },
+    privacy: { noSaleConfirmed: false, deletionPolicy: null, retentionPeriod: null, email: null },
+  },
 }
