@@ -2,14 +2,12 @@ import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { formatVnd } from "@/lib/format"
-import { infoPageHref } from "@/lib/info-pages"
 import { cn } from "@/lib/utils"
 import type { OrderPreview } from "../types"
+import { PrivacyNotice } from "./privacy-notice"
 import { SummaryLine } from "./summary-line"
 import { VoucherBox } from "./voucher-box"
 import { VoucherSuggestions } from "./voucher-suggestions"
-
-const LINK = "underline underline-offset-4 hover:text-ink"
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
@@ -103,17 +101,7 @@ function OrderSummary({
       >
         {pending ? "Đang đặt hàng..." : "Đặt hàng"}
       </Button>
-      <p className="text-center text-caption text-ink-muted">
-        Bằng việc đặt hàng, bạn đồng ý với{" "}
-        <Link to={infoPageHref("dieu-khoan")} className={LINK}>
-          Điều khoản
-        </Link>{" "}
-        và{" "}
-        <Link to={infoPageHref("bao-mat")} className={LINK}>
-          Chính sách bảo mật
-        </Link>{" "}
-        của MONO STUDIO.
-      </p>
+      <PrivacyNotice />
       <Link
         to="/gio-hang"
         className="flex items-center justify-center gap-2 text-body-sm text-ink-muted hover:text-ink"
