@@ -68,7 +68,9 @@ src/
 │                 pan-zoom ✓ (toán thu phóng và kéo ảnh, thuần túy), store-info ✓ (nội dung cửa hàng: tên, khẩu hiệu, liên hệ — MỘT file duy nhất),
 │                 category-tree ✓ (danh mục phẳng → cây, tra slug, chuỗi cha; thuần túy),
 │                 nav-items ✓ (cấu hình `STORE.navItems` + cây danh mục → mục điều hướng, dòng của bảng, mục đang xem; thuần túy),
-│                 info-pages ✓ (cấu hình các trang chính sách tạm `{ slug, title, paragraphs? }`, tra theo slug, đường dẫn; thuần túy),
+│                 info-pages ✓ (danh sách trang thông tin /thong-tin/:slug — 4 slug — dựng từ dữ liệu chủ shop, tra theo slug, đường dẫn; thuần túy),
+│                 info-content/ ✓ (mô hình khối nội dung có kiểu `InfoBlock` + `section`/`pruneSections` "ẩn khi rỗng", và hàm dựng từng trang
+│                 `build{Shipping,Returns,SizeGuide,Privacy}Page`; thuần túy, có test), size-chart ✓ (bảng size theo nhóm, cờ `verified`),
 │                 home-content ✓ (nội dung trang chủ: slide hero, danh mục nổi bật, best sellers, câu chuyện, tab sản phẩm mới, cam kết; tách khỏi giao diện),
 │                 home-links ✓ (đích liên kết `{ categorySlug }` + cây danh mục → URL, thuần túy),
 │                 tab-ids ✓ (id DOM của tab và tabpanel, dùng chung `tab-bar` và nơi dựng tabpanel)
@@ -198,7 +200,9 @@ Thứ tự guard trong `/admin`: `RequireAuth` → `RequireRole` (ADMIN/STAFF, 4
 - Ẩn hoặc chặn `/styleguide` ở bản production.
 - `components/shared/` hiện chứa `password-input`, `user-menu`, `brand-logo`, `form-dialog` (dùng từ hai khu trở lên) và bộ `image-*` (ô upload ảnh). `form-dialog` trước đây nằm ở `components/admin/`; đã chuyển sang `shared/` vì hộp thoại trong `user-menu` (storefront cũng dùng) cần nó, và `shared/` không được phụ thuộc ngược vào `admin/`. `confirm-dialog` vẫn ở `components/admin/` (chỉ admin dùng).
 - Upload ảnh là hạ tầng chung, không thuộc feature nào: `components/` không được import `features/`, nên hàm gọi API nằm ở `lib/upload-image.ts` (đi qua `apiUpload` của `api-client`, không import axios) và hook ở `hooks/`. Avatar dùng lại bằng `kind="avatars"`, `shape="circle"` (hộp thoại `avatar-dialog`); hàm lưu `lib/update-avatar.ts` và hook `hooks/use-update-avatar.ts` cũng ở tầng chung vì `shared/` không import `features/`. Ảnh được GẮN bằng `assetId` (không gửi URL): ảnh sản phẩm gửi `{ assetId }` cho ảnh vừa tải và `{ url }` cho ảnh đã có (API đọc sản phẩm không trả `assetId`, backend khớp URL Cloudinary đã đăng ký); avatar gửi `{ assetId }` hoặc `{ avatarUrl: null }` để xóa. Hiển thị ảnh luôn qua `lib/img-url.ts` (preset), không tự ghép URL Cloudinary: xem `storefront-design.md` mục 7.
-- Test: `vitest` (môi trường Node, chỉ test logic thuần túy), file `*.test.ts` cạnh file nguồn trong `src/`; chạy `npm test`. Hiện có `lib/img-url.test.ts`, `lib/upload-errors.test.ts`, `features/products/form-mapping.test.ts`, `features/products/server-error-mapping.test.ts`. Phần cập nhật phiên và cache sau khi lưu nằm ở `routes/use-avatar-saved.ts`.
+- Test: `vitest` (môi trường Node, không DOM), file cạnh file nguồn trong `src/`; chạy `npm test`. `*.test.ts` cho logic thuần túy (`lib/img-url`, `lib/upload-errors`, `lib/info-content/*`, `features/products/*`...).
+  `*.test.tsx` là test hiển thị bằng `renderToStaticMarkup` (`react-dom/server`, không thêm thư viện) rồi kiểm chuỗi HTML (thẻ, thuộc tính, class): không chạy effect, không bấm, không đo kích thước, nên chỉ dùng cho
+  thành phần không gọi API (bọc `MemoryRouter` khi có liên kết; thành phần dùng toast thì cần `ToastProvider`). `vitest.config.ts` cho `global.css` đi qua (`css.include`) vì `lib/utils.ts` đọc `global.css?raw`. Phần cập nhật phiên và cache sau khi lưu nằm ở `routes/use-avatar-saved.ts`.
 
 ## 10. Bản chỉ đường storefront
 
@@ -220,7 +224,8 @@ Việc cần làm → file cần mở. Nội dung chữ không nằm trong compo
 | Đổi thanh thông báo chạy chữ | chữ: `STORE.announcements` ở `lib/store-info.ts`; giao diện: `components/storefront/announcement-bar.tsx` |
 | Đổi footer: chữ, cột chính sách / bố cục | `STORE.footer` ở `lib/store-info.ts` / `components/storefront/storefront-footer.tsx`, `footer-*.tsx` |
 | Đổi form nhận tin ở footer (chữ / hành vi) | `STORE.newsletter` ở `lib/store-info.ts` / `features/newsletter/` |
-| Thêm nội dung trang chính sách | `lib/info-pages.ts` (điền `paragraphs`); thêm trang mới thì thêm slug vào `INFO_PAGES` và, nếu muốn hiện ở footer, vào `STORE.footer.policySlugs` |
+| Điền dữ liệu chính sách của chủ shop | `STORE.contact` / `STORE.policies` ở `lib/store-info.ts`, bảng size ở `lib/size-chart.ts` (để `null`/`[]`/`false` thì mục tự ẩn) |
+| Sửa câu chữ hoặc thêm trang chính sách | câu chữ ở `lib/info-content/<trang>.ts`; trang mới: viết hàm dựng ở `lib/info-content/`, thêm slug vào `INFO_PAGE_SLUGS` và `INFO_PAGES` (`lib/info-pages.ts`), muốn hiện ở footer thì thêm vào `STORE.footer.policySlugs`; sửa nội dung thì sửa `updatedAt` |
 | Thêm cửa hàng cho trang /dia-chi | `STORE.stores` ở `lib/store-info.ts` |
 | Thêm một trang storefront mới | `pages/storefront/<tên>/index.tsx` (mỏng) + một `<Route>` trong `routes/storefront-routes.tsx`; logic và dữ liệu ở `features/<tên>/` |
 | Đổi màu, cỡ chữ, khoảng cách, chuyển động | `src/global.css` (token), tra cách dùng ở `docs/storefront-design.md` |
