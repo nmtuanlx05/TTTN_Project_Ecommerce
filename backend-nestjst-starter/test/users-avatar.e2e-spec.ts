@@ -15,7 +15,8 @@ import { JwtStrategy } from '../src/auth/strategies/jwt.strategy';
 import { UsersController } from '../src/users/users.controller';
 import { UsersService } from '../src/users/users.service';
 
-// @nestjs/config và @nestjs/mapped-types chỉ có bản ESM nên Jest không nạp được; spec mock chúng lại.
+// @nestjs/config chỉ có bản ESM nên Jest không nạp được; spec mock lại. UpdateUserDto được thay bằng class rỗng
+// (hành vi validate thật của DTO này chốt ở update-dto-parity.e2e-spec.ts).
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../src/users/dto/update-user.dto', () => ({

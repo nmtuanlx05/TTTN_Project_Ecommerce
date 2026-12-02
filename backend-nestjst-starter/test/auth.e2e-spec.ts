@@ -27,7 +27,8 @@ import { RolesGuard } from '../src/auth/guards/roles.guard';
 import { EmailQueueService } from '../src/queue/email-queue.service';
 import { FakeEmailQueueService } from './shims/fake-queue.module';
 
-// @nestjs/config và @nestjs/mapped-types chỉ có bản ESM nên Jest không nạp được; spec mock chúng lại.
+// @nestjs/config chỉ có bản ESM nên Jest không nạp được; spec mock lại. UpdateUserDto được thay bằng class rỗng
+// (hành vi validate thật của DTO này chốt ở update-dto-parity.e2e-spec.ts).
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../src/users/dto/update-user.dto', () => ({
