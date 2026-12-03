@@ -259,8 +259,8 @@ Hiện khi nút "Thêm vào giỏ" chính đã cuộn lên trên khỏi màn hì
 
 ## 13. Nội dung
 
-`src/lib/store-info.ts` là nơi duy nhất cho tên, khẩu hiệu, mục điều hướng (`navItems`), danh sách cửa hàng (`stores`), liên hệ, thông điệp thanh thông báo (`announcements`), nội dung chân trang (`footer`) và chữ form nhận tin
-(`newsletter`). Trang thông tin cấu hình ở `lib/info-pages.ts` + `lib/info-content/`; **nội dung trang chủ** (slide hero, nhãn các khối, danh mục nổi bật, câu chuyện, tab, dải cam kết, đường dẫn ảnh, `objectPosition`) ở `lib/home-content.ts`. **Nội dung mẫu, chờ chủ cửa hàng xác nhận**: khẩu hiệu "Thời trang tối giản cho mọi ngày" và chữ của trang chủ lấy y thiết kế mẫu (bảng dưới). Liên hệ và cửa hàng đã có dữ liệu do chủ shop cung cấp (`STORE.contact`, `STORE.stores`). Việc chủ shop còn phải điền: `docs/du-lieu-chu-shop.md`. Giọng ngắn gọn, tự tin, tiếng Việt.
+`src/lib/store-info.ts` là nơi duy nhất cho tên, khẩu hiệu, mục điều hướng (`navItems`), danh sách cửa hàng (`stores`), liên hệ, thông điệp thanh thông báo (`announcements`), nội dung chân trang (`footer`) và thẻ thành viên mới
+(`memberOffer`). Trang thông tin cấu hình ở `lib/info-pages.ts` + `lib/info-content/`; **nội dung trang chủ** (slide hero, nhãn các khối, danh mục nổi bật, câu chuyện, tab, dải cam kết, đường dẫn ảnh, `objectPosition`) ở `lib/home-content.ts`. **Nội dung mẫu, chờ chủ cửa hàng xác nhận**: khẩu hiệu "Thời trang tối giản cho mọi ngày" và chữ của trang chủ lấy y thiết kế mẫu (bảng dưới). Liên hệ và cửa hàng đã có dữ liệu do chủ shop cung cấp (`STORE.contact`, `STORE.stores`). Việc chủ shop còn phải điền: `docs/du-lieu-chu-shop.md`. Giọng ngắn gọn, tự tin, tiếng Việt.
 
 ### Bảng cam kết trên giao diện (đối chiếu với hệ thống thật)
 
@@ -270,7 +270,7 @@ Mỗi dòng ghi một câu hoặc điểm tương tác trên giao diện và hi�
 |---|---|---|
 | "Miễn phí vận chuyển cho đơn hàng từ 500.000₫" / "Miễn phí vận chuyển từ 500.000₫" | thanh thông báo, dải cam kết, thẻ trang chi tiết, dải tiến trình ở giỏ, trang vận chuyển | **ĐÚNG**: backend tính phí 30.000₫, miễn phí khi tạm tính trước giảm giá ≥ 500.000₫ (`orders.pricing.ts`); số tiền ở thanh toán lấy từ `POST /orders/preview`. **Lưu ý**: `FREE_SHIPPING_THRESHOLD` và `SHIPPING_FEE` ở frontend là bản sao tay của backend. |
 | "Đổi trả trong 30 ngày" | thanh thông báo, dải cam kết, thẻ trang chi tiết, trang đổi trả | Chính sách xử lý **THỦ CÔNG qua liên hệ** (chủ shop xác nhận 30 ngày, `RETURN_WINDOW_DAYS`). Website KHÔNG có chức năng đổi trả (`docs/00` để V2; backend có trạng thái `RETURNED` nhưng chưa triển khai). **Còn lại**: điều kiện sản phẩm, ai chịu phí, trường hợp không áp dụng (`STORE.policies.returns`). |
-| "Nhận ngay ưu đãi 10% cho đơn hàng đầu tiên" | form nhận tin ở chân trang (`STORE.newsletter.description`) | **CHƯA HOẠT ĐỘNG**: form không gọi API, không lưu email, bấm gửi chỉ báo "đang được hoàn thiện" (`features/newsletter/api.ts`). Câu ưu đãi vẫn hiện (giữ nguyên chân trang). Cần: `POST /newsletter/subscribers`, bảng lưu email, cơ chế cấp ưu đãi; hoặc sửa câu. |
+| "Tạo tài khoản để nhận mã giảm 10% (tối đa 100.000₫) cho đơn từ 300.000₫." | thẻ "Thành viên mới" ở chân trang (`STORE.memberOffer`), chỉ khi chưa đăng nhập | **ĐÚNG khi voucher `MONO10` đang dùng được** với đúng thông số của seed (hết 30/06/2027): thư chào mừng gửi mã này. Câu chép tay: Admin sửa/tắt mã hoặc mã hết hạn thì phải sửa câu hoặc đặt `memberOffer: null`. |
 | "Chất liệu thoáng mát, form chuẩn, dễ phối" | mô tả chân trang (`STORE.footer.description`), mô tả slide 1 và 3 của hero, mô tả dải câu chuyện (`lib/home-content.ts`) | Là lời quảng cáo về sản phẩm: cần xác nhận với chủ cửa hàng là đúng với hàng thật, hoặc đổi sang câu không cam kết. Không cần code. |
 | "Thanh toán linh hoạt — Thanh toán khi nhận hàng hoặc chuyển khoản qua mã QR." | dải cam kết, thẻ trang chi tiết | **ĐÚNG** khi backend có cấu hình VietQR (`VIETQR_*`); thiếu cấu hình thì chỉ còn COD, phải cấu hình trước khi chạy thật. |
 | ~~"Giao hàng nhanh toàn quốc", "Hỗ trợ khách hàng 24/7", "Cam kết chất lượng chính hãng"~~ | dải cam kết | **ĐÃ GỠ** (không có cơ sở). |
@@ -340,13 +340,13 @@ Không làm: carousel tự chạy, chữ giữ chỗ của mẫu. (Chấm màu v
 - **Ảnh thứ hai khi rê chuột** (`secondImageUrl`, `components/storefront/product-hover-image.tsx`): CHỈ trên thiết bị có hover (cảm ứng không đổi ảnh). Vùng `group/card` bật `armed` ở lần rê chuột/focus đầu tiên (kiểm `matchMedia("(hover: hover)")`) rồi mới dựng `<img>` thứ hai, nên lưới không tải ảnh thừa. Ảnh chồng lên ảnh đầu trong cùng khung 3:4 (không giật bố cục), `opacity-0` cho tới khi TẢI XONG (`onLoad`) và đang hover/focus thì chuyển mờ (`motion-safe`); chờ tải thì vẫn thấy ảnh đầu, tải lỗi thì bỏ qua. Ảnh này trang trí: `alt=""`, `aria-hidden`. Có ảnh thứ hai thì thay hiệu ứng phóng; `secondImageUrl` null thì giữ phóng 1,03. Hai nút trái tim/Thêm nhanh nằm trên lớp ảnh nên không bị che.
 - Chưa làm (xem mục "việc hoãn"): trạng thái tim thật. "Thêm nhanh" đã làm (mục 19).
 
-## 17. Chân trang, trang thông tin, nhận tin
+## 17. Chân trang, trang thông tin
 
 **Chân trang** (`storefront-footer.tsx` + `footer-brand`, `footer-link-column`, `footer-bottom-bar`): phạm vi `dark` như thanh thông báo, viền trên `border-strong`. Dưới 768px một cột; từ 768px 2×2; từ 1024px bốn cột tỉ lệ 5:4:4:5.
 1. Tên + mô tả (`STORE.footer.description`) + khối liên hệ `<address>` từ `STORE.contact`: địa chỉ, SĐT (`tel:`), email (`mailto:`), giờ; liên kết cao ≥ 44px, email dài được xuống dòng. Trường rỗng thì ẩn dòng, không có trường nào thì ẩn cả khối.
 2. ĐƯỜNG DẪN NHANH: "Trang chủ" (`STORE.footer.quickLinksLead`) rồi `resolveNavItems(STORE.navItems, tree)` — cùng nguồn với header nên mục danh mục chỉ hiện khi danh mục tồn tại (do `routes/storefront-layout-container.tsx` tính rồi truyền xuống).
 3. CHÍNH SÁCH KHÁCH HÀNG: 4 trang từ `STORE.footer.policySlugs`, nhãn lấy từ tiêu đề trang (`lib/info-pages.ts`).
-4. ĐĂNG KÝ NHẬN TIN: chữ từ `STORE.newsletter`; form do container truyền qua slot `newsletter` (components/ không import features/).
+4. Thẻ "THÀNH VIÊN MỚI" (`footer-member-card.tsx`, chữ ở `STORE.memberOffer`): không có khung hay nền riêng (cùng nền chân trang), nút tới `/register`. Chỉ hiện khi chắc chắn chưa đăng nhập (container truyền `showMemberOffer`); không hiện thì từ 1024px còn ba cột.
 Dòng cuối: "Bản quyền © {năm hiện tại} MONO STUDIO." và "Bảo mật" (`STORE.footer.legalLinks`, nav `aria-label="Chính sách"`; "Bảo mật" và "Chính sách bảo mật" cùng trỏ trang `bao-mat`). Mọi liên kết cao ≥ 44px. Không có liên kết chết: nhãn chính sách nhận slug đã khai báo (`InfoPageSlug`), có test quét mọi liên kết `/thong-tin/*` của chân trang.
 
 **Trang thông tin** `/thong-tin/:slug` (`pages/storefront/info`, `lib/info-pages.ts`): `doi-tra`, `van-chuyen`, `huong-dan-chon-size`, `bao-mat` (theo ảnh thiết kế desktop; bản điện thoại suy ra theo quy tắc dưới). Slug lạ là 404 TRONG khung storefront (`NotFoundContent`).
@@ -358,16 +358,11 @@ Dòng cuối: "Bản quyền © {năm hiện tại} MONO STUDIO." và "Bảo m�
 - **Bản điện thoại** (390px, 360px; không thêm điểm ngắt): một cột theo `px-gutter`; bảng nằm trong khung `overflow-x-auto` riêng (vùng có nhãn, focus được) nên trang không cuộn ngang; chỉ bảng size có dòng TĨNH "Vuốt ngang để xem thêm" (`md:hidden`); bước 01–04 giữ `grid-cols-[2.5rem_1fr]` ở mọi khổ; khối ghi chú và "Cần hỗ trợ?" `w-full`; hình áo SVG `w-full max-w-80`, chú thích A/B/C dưới hình (cạnh hình từ `md`); nút "Xem sản phẩm" `h-control`, `max-sm:w-full`; liên kết trong câu `wrap-anywhere` (email dài không tràn).
 - **Trang size**: bảng theo nhóm (`SIZE_CHART.groups`, hiện chỉ "Bảng size áo"; thêm bảng quần bằng một nhóm mới) và chỉ hiện khi `SIZE_CHART.verified`; "Cách tự đo" là hình áo SVG vẽ tay (`size-measure-figure.tsx`, A ngực, B eo, C dài áo) + nút "Xem sản phẩm".
 
-**Form nhận tin** (`features/newsletter`): CHỈ GIAO DIỆN, backend chưa có. React Hook Form + zod: email rỗng, sai định dạng, quá 191 ký tự (`EMAIL_MAX_LENGTH`), lỗi hiện dưới ô (`aria-invalid`, `aria-describedby`); nhãn ô nhập `sr-only`; vùng `aria-live="polite"` luôn có mặt.
-Từ `xl` (1280px) ô nhập và nút "ĐĂNG KÝ" cùng một hàng (đã đo ở 1280 và 1536: ô nhập 190px ≥ 170px, nút 107px, chữ không xuống dòng), dưới `xl` xếp dọc. Email hợp lệ thì gọi MỘT hàm `subscribeNewsletter` (`features/newsletter/api.ts`, async, TẠM: không gọi mạng, trả
-`{ status: "unavailable", message }`); giao diện hiện `message` bằng `info-fg`, KHÔNG giả vờ thành công, KHÔNG xóa ô nhập; sửa email thì thông báo cũ mất. Khi có backend chỉ đổi thân hàm đó (thêm trạng thái đang gửi và xử lý lỗi ở nhánh thật) và xóa `NEWSLETTER_UNAVAILABLE_MESSAGE`.
-
 ## 18. Việc hoãn
 
 - **ESLint `jsx-a11y`**: dự án chưa cài plugin (`eslint.config.js` không có), nên lỗi truy cập như mất vòng focus (từng gặp ở thanh thông báo: `outline-none` làm vòng focus không hiện), thiếu nhãn hay `tabIndex` trên phần tử không tương tác không bị bắt tự động. Cần thêm plugin và cấu hình quy tắc (kèm xử lý các cảnh báo có sẵn); hiện chỉ kiểm bằng tay (mục 11).
 - **Nút dừng thanh thông báo cho cảm ứng** (WCAG 2.2.2): hiện chỉ dừng được bằng rê chuột và focus bàn phím; người dùng cảm ứng chưa dừng được (đã có tắt hẳn khi giảm chuyển động).
 - **Thẻ sản phẩm**: nút tim mới là giao diện giả (mục 13); "Thêm nhanh" đã thật (mục 19). Cả hai bật ở Best sellers, Sản phẩm mới về, `/products` và "Có thể bạn cũng thích".
-- **Nhận tin thật**: endpoint `POST /newsletter/subscribers`, lưu email, cấp ưu đãi 10% (xem bảng cam kết ở mục 13).
 - **Font serif ở màn hình đầu**: đã preload hai tệp woff2 trong `index.html` nhưng CHƯA đo CLS và thời điểm hiện hero trên mạng chậm trước/sau (hướng đã duyệt: hero chậm hơn rõ rệt thì chỉ preload tệp latin hoặc bỏ); chưa làm `@font-face` dự phòng có `size-adjust` vì không đo được Georgia trên máy dev Linux.
 - **Dữ liệu chủ shop cho trang chính sách**: điều kiện đổi trả, ai chịu phí đổi trả, trường hợp không áp dụng, khu vực và thời gian giao, đơn vị vận chuyển, các xác nhận về dữ liệu cá nhân (`STORE.policies`), liên hệ (`STORE.contact`) và số đo size thật (`lib/size-chart.ts`). Chưa điền thì mục tương ứng ẩn.
 - **Vòng focus ở khu admin**: mẫu `outline-none focus-visible:outline-2 ...` (làm vòng focus không hiện, xem mục 11) còn nằm ở admin (`admin-sidebar`, các tiêu đề sắp xếp bảng, `inventory-*`, `product-*`, `users-table`, `dashboard/*`, `ui/checkbox`, `ui/badge`, `ui/toast`, `styleguide`). Ngoài phạm vi storefront nên chưa sửa; cách sửa là bỏ `outline-none` ở từng chỗ.
