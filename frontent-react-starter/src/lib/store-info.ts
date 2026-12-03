@@ -86,14 +86,16 @@ interface StoreFooter {
   legalLinks: StoreLegalLink[]
 }
 
-/** Chữ của form đăng ký nhận tin ở chân trang. Thông báo "đang hoàn thiện" nằm cạnh hàm gửi, ở `features/newsletter/api.ts`. */
-interface StoreNewsletter {
+/**
+ * Thẻ "Thành viên mới" ở chân trang (chỉ khách chưa đăng nhập). Câu ưu đãi là BẢN CHÉP TAY của voucher `MONO10`
+ * (`backend-nestjst-starter/prisma/seed.ts`: giảm 10%, tối đa 100.000₫, tiền hàng từ 300.000₫, hết 30/06/2027; thư chào mừng gửi mã này).
+ * Mã dùng được nhiều lần nên KHÔNG viết "đơn đầu tiên". Mã chỉ có khi đã seed hoặc Admin tạo; Admin sửa, tắt hoặc mã hết hạn thì
+ * sửa câu ở đây hoặc đặt `STORE.memberOffer = null`.
+ */
+export interface StoreMemberOffer {
   title: string
-  /** NỘI DUNG MẪU, chờ xác nhận — có cam kết ưu đãi 10% đơn đầu. */
   description: string
-  /** Nhãn của ô nhập (ẩn bằng chữ cho trình đọc màn hình) và cũng là placeholder. */
-  emailLabel: string
-  submitLabel: string
+  ctaLabel: string
 }
 
 /** Một dòng thời gian giao dự kiến, vd. `{ area: "Nội thành Hà Nội", time: "1–2 ngày" }`. */
@@ -142,7 +144,8 @@ interface StoreInfo {
   /** Thanh thông báo chạy chữ phía trên header; mỗi phần tử là một thông điệp. Dựng bằng `buildAnnouncements` từ các hằng số. */
   announcements: string[]
   footer: StoreFooter
-  newsletter: StoreNewsletter
+  /** `null` thì ẩn thẻ (xem `StoreMemberOffer`). */
+  memberOffer: StoreMemberOffer | null
   /** Thứ tự và nội dung thanh điều hướng (header từ `xl`, ngăn kéo dưới `xl`). */
   navItems: StoreNavItem[]
   /** Danh sách cửa hàng cho trang /dia-chi. CHỦ SHOP ĐIỀN; để rỗng thì trang hiện trạng thái rỗng. */
@@ -166,11 +169,10 @@ export const STORE: StoreInfo = {
     policySlugs: ["doi-tra", "van-chuyen", "huong-dan-chon-size", "bao-mat"],
     legalLinks: [{ label: "Bảo mật", slug: "bao-mat" }],
   },
-  newsletter: {
-    title: "Đăng ký nhận tin",
-    description: "Nhận ngay ưu đãi 10% cho đơn hàng đầu tiên và cập nhật bộ sưu tập mới.",
-    emailLabel: "Email của bạn",
-    submitLabel: "ĐĂNG KÝ",
+  memberOffer: {
+    title: "Thành viên mới",
+    description: "Tạo tài khoản để nhận mã giảm 10% (tối đa 100.000₫) cho đơn từ 300.000₫.",
+    ctaLabel: "TẠO TÀI KHOẢN",
   },
   // Slug "phu-kien" và "qua-tang" là slug mà backend sẽ sinh từ tên danh mục; mục chỉ hiện khi danh mục đó có trong GET /categories.
   navItems: [

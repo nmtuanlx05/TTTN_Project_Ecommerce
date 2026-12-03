@@ -7,7 +7,7 @@ import { StorefrontFooter } from "./storefront-footer"
 function renderFooter(): string {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <StorefrontFooter />
+      <StorefrontFooter showMemberOffer />
     </MemoryRouter>,
   )
 }
