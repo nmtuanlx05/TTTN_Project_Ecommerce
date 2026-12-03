@@ -1,5 +1,4 @@
 import { useMemo } from "react"
-import { NewsletterForm } from "@/features/newsletter/components/newsletter-form"
 import { WishlistUiContext } from "@/components/storefront/wishlist-ui-context"
 import { CartUiContext, type CartAddInput } from "@/components/storefront/cart-ui-context"
 import { StorefrontFooter } from "@/components/storefront/storefront-footer"
@@ -25,7 +24,7 @@ import { useWishlistWiring } from "./use-wishlist-wiring"
 
 /**
  * Nối phiên đăng nhập, cây danh mục và giỏ hàng vào khung storefront (components/ không đọc phiên, không gọi API),
- * và truyền form nhận tin (features/newsletter) vào chân trang. Đây là nơi duy nhất biết cả features/cart lẫn features/catalog: ngăn kéo giỏ, huy hiệu ở header và
+ * và cho chân trang biết có hiện thẻ "Thành viên mới" không (chỉ khi chắc chắn chưa đăng nhập). Đây là nơi duy nhất biết cả features/cart lẫn features/catalog: ngăn kéo giỏ, huy hiệu ở header và
  * `CartUiContext.Provider` (cổng đăng nhập + thêm vào giỏ + mở giỏ cho trang chi tiết và thẻ sản phẩm) và `WishlistUiContext.Provider` + ngăn kéo yêu thích (xem `use-wishlist-wiring`). Giỏ và yêu thích chỉ được tải cho CUSTOMER; mở ngăn kéo tự đóng khi đổi trang.
  */
 function StorefrontLayoutContainer() {
@@ -96,7 +95,7 @@ function StorefrontLayoutContainer() {
               wishlistCount={wishlist.count}
             />
           }
-          footer={<StorefrontFooter quickLinks={quickLinks} newsletter={<NewsletterForm />} />}
+          footer={<StorefrontFooter quickLinks={quickLinks} showMemberOffer={session.status === "anonymous"} />}
         />
         {isCustomer ? (
           <CartDrawer

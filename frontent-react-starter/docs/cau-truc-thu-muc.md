@@ -26,7 +26,6 @@ src/
 │   │               cart ✓, checkout ✓, order-success ✓, my-orders ✓ (/tai-khoan/don-hang), my-order-detail ✓ (/tai-khoan/don-hang/:code), payment ✓ (/thanh-toan-online/:code)
 ├─ features/      mỗi thực thể một thư mục theo khuôn mục 3
 │   ├─ auth/ ✓ dashboard/ users/ ✓ categories/ ✓ products/ ✓ inventory/ ✓ catalog/ ✓ (dữ liệu công khai của storefront: danh sách và chi tiết sản phẩm)
-│   │  newsletter/ ✓ (form đăng ký nhận tin ở chân trang — mới có giao diện, chưa có backend)
 │   ├─ cart/ ✓ (giỏ hàng của CUSTOMER: types, api, queries (useCart, useAddToCart, useUpdateCartItem, useRemoveCartItem, useClearCart); components/: cart-drawer (+ header, footer, states), cart-line (+ cart-line-list), free-shipping-bar, checkout-button (STUB), cart-page-content (+ cart-summary, clear-cart-confirm))
 │   ├─ wishlist/ ✓ (yêu thích của CUSTOMER: types, api, constants, status (`wishlistStatusOf`), queries (useWishlistIds, useWishlist infinite), use-toggle-wishlist (lạc quan, khóa theo sản phẩm), cache-updates; components/: wishlist-drawer (+ header, grid, card, states); nhận slot `renderAddToCart` nên không import features/catalog)
 │   ├─ admin-orders/ ✓ (đơn hàng phía admin: danh sách + lọc trên URL, chi tiết, đổi trạng thái qua hộp xác nhận, huy hiệu đơn chờ xác nhận ở sidebar; không import `features/orders`)
@@ -94,15 +93,7 @@ features/catalog/
                  thẻ sản phẩm: product-card + product-stock-badge (huy hiệu "Hết hàng" / "Sắp hết")
 ````
 
-### features/newsletter (đăng ký nhận tin ở chân trang)
-````
-features/newsletter/
-├─ api.ts   (MỘT hàm `subscribeNewsletter` — TẠM trả "chưa khả dụng", sau này thay bằng POST /newsletter/subscribers; câu thông báo tạm nằm cùng file)
-├─ schemas.ts  use-newsletter-form.ts
-└─ components/newsletter-form.tsx
-````
-Chân trang (`components/storefront/storefront-footer`) nhận form qua slot `newsletter`; `routes/storefront-layout-container.tsx` dựng `<NewsletterForm />`
-rồi truyền xuống, vì components/ không import features/.
+Thẻ "Thành viên mới" ở chân trang là `components/storefront/footer-member-card.tsx`; `routes/storefront-layout-container.tsx` truyền `showMemberOffer` theo phiên.
 Cổng đăng nhập cho hành động mua nằm ở `features/auth/use-require-login.ts`; trang (`pages/`) và `routes/storefront-layout-container.tsx`
 lấy hook rồi truyền xuống bằng props, vì features không import lẫn nhau. Riêng giỏ hàng: `routes/storefront-layout-container.tsx` cung cấp `CartUiContext` (cổng đăng nhập + thêm vào giỏ + mở ngăn kéo) cho trang chi tiết và thẻ sản phẩm (`useCartUi()`), cũng vì features/catalog không import features/cart. Tương tự yêu thích: `WishlistUiContext` (tim, mở ngăn kéo) và slot `renderAddToCart` của ngăn kéo yêu thích do `routes/storefront-layout-container.tsx` (+ `use-wishlist-wiring.ts`, `render-inline-add.tsx`) cung cấp; `InlineAddToCart` nằm ở features/catalog.
 
@@ -184,7 +175,7 @@ Thứ tự guard trong `/admin`: `RequireAuth` → `RequireRole` (ADMIN/STAFF, 4
 | Đơn hàng, voucher | features/orders/, vouchers/ |
 | Thanh toán chuyển khoản | features/payments/ (khách), admin-payments/ (admin) |
 | Storefront khung + catalog ✓ | components/storefront/, pages/storefront/catalog + product-detail, features/catalog/ |
-| Storefront: thanh thông báo, thẻ sản phẩm mới, chân trang, trang thông tin ✓ | features/newsletter/, pages/storefront/info/ |
+| Storefront: thanh thông báo, thẻ sản phẩm mới, chân trang, trang thông tin ✓ | components/storefront/footer-member-card.tsx, pages/storefront/info/ |
 | Storefront: làm lại trang chủ ✓ | components/storefront/home/, features/catalog/components/home/, public/home/ |
 | Storefront còn lại | features/checkout/, account/ |
 | Thanh toán online | features/payments/ |
@@ -223,7 +214,7 @@ Việc cần làm → file cần mở. Nội dung chữ không nằm trong compo
 | Đổi menu điều hướng: các mục / giao diện thanh và bảng / ngăn kéo mobile | `STORE.navItems` ở `lib/store-info.ts` / `components/storefront/header-nav*.tsx` / `mobile-nav-*.tsx` |
 | Đổi thanh thông báo chạy chữ | chữ: `STORE.announcements` ở `lib/store-info.ts`; giao diện: `components/storefront/announcement-bar.tsx` |
 | Đổi footer: chữ, cột chính sách / bố cục | `STORE.footer` ở `lib/store-info.ts` / `components/storefront/storefront-footer.tsx`, `footer-*.tsx` |
-| Đổi form nhận tin ở footer (chữ / hành vi) | `STORE.newsletter` ở `lib/store-info.ts` / `features/newsletter/` |
+| Đổi thẻ "Thành viên mới" ở chân trang (chữ / hiển thị) | `STORE.memberOffer` ở `lib/store-info.ts` / `components/storefront/footer-member-card.tsx` |
 | Điền dữ liệu chính sách của chủ shop | `STORE.contact` / `STORE.policies` ở `lib/store-info.ts`, bảng size ở `lib/size-chart.ts` (để `null`/`[]`/`false` thì mục tự ẩn) |
 | Sửa câu chữ hoặc thêm trang chính sách | câu chữ ở `lib/info-content/<trang>.ts`; trang mới: viết hàm dựng ở `lib/info-content/`, thêm slug vào `INFO_PAGE_SLUGS` và `INFO_PAGES` (`lib/info-pages.ts`), muốn hiện ở footer thì thêm vào `STORE.footer.policySlugs`; sửa nội dung thì sửa `updatedAt` |
 | Thêm cửa hàng cho trang /dia-chi | `STORE.stores` ở `lib/store-info.ts`; thẻ ở `components/storefront/store-entry.tsx`. Việc chủ shop còn phải điền: `docs/du-lieu-chu-shop.md` |

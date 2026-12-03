@@ -52,5 +52,5 @@ Website không có chức năng đổi trả: cửa hàng xử lý thủ công, 
 ## 7. Việc khác liên quan tới điều đang hiện trên website
 
 - [ ] Thanh toán qua mã QR: backend cần đủ cấu hình VietQR, nếu không chỉ còn thanh toán khi nhận hàng.
-- [ ] Khối "Đăng ký nhận tin" ở chân trang chưa hoạt động nhưng vẫn ghi ưu đãi 10%: làm tính năng hoặc sửa câu.
+- [ ] Thẻ "Thành viên mới" ở chân trang: đối chiếu câu ở `STORE.memberOffer` với voucher `MONO10` trong trang quản trị (đang bật, 10%, tối đa 100.000₫, đơn từ 300.000₫, còn hạn).
 - [ ] Khẩu hiệu, câu quảng cáo chất liệu và form, "Bộ sưu tập Thu Đông 2026", "Best sellers": xem bảng ở `docs/storefront-design.md` mục 13.

@@ -11,11 +11,11 @@ const render = (node: React.ReactNode) => renderToStaticMarkup(<MemoryRouter>{no
 
 describe("liên hệ ở chân trang", () => {
   it("không còn câu 'đang được cập nhật'", () => {
-    expect(render(<StorefrontFooter />)).not.toContain("đang được cập nhật")
+    expect(render(<StorefrontFooter showMemberOffer />)).not.toContain("đang được cập nhật")
   })
 
   it("dùng dữ liệu liên hệ đã cấu hình: SĐT tel:, email mailto:, địa chỉ và giờ", () => {
-    const html = render(<StorefrontFooter />)
+    const html = render(<StorefrontFooter showMemberOffer />)
     expect(html).toContain('href="tel:0963688918"')
     expect(html).toContain('href="mailto:manhtuanlx2005@gmail.com"')
     expect(html).toContain("so nha 5a 236/17/18 Khuong Dinh, Phuong Ha Dinh , Ha Noi")
