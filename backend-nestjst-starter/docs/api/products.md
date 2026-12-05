@@ -498,6 +498,21 @@ Ràng buộc CHECK của DB (`price >= 0`, tồn kho không âm...) được ch�
 Danh mục nào chưa có slug đó thì seed tạo thêm (cùng `ao`, `quan` làm cha); danh mục đã có thì dùng lại, không ghi đè.
 Chạy lại an toàn: slug đã có thì bỏ qua.
 
+### Sản phẩm Phụ kiện và Quà tặng (`npm run db:seed:extra`)
+
+Script riêng `prisma/seed-extra-products.ts` (không tự chạy, không đổi `seed.ts`) thêm 8 sản phẩm (10 biến thể, tồn kho 20, `minStock` 5, 4 ảnh picsum mỗi sản phẩm) vào hai danh mục **đã tạo sẵn** có slug `phu-kien` và `qua-tang`
+(đổi ở hằng `CATEGORY_SLUGS` trong `prisma/extra-products.data.ts`).
+
+- Thiếu một trong hai danh mục: in danh sách danh mục đang có, thoát mã 1, không ghi gì; script không tạo danh mục.
+- Chạy lại an toàn: slug sản phẩm đã có thì bỏ qua, không cập nhật. SKU định dùng đã thuộc sản phẩm khác thì dừng, không ghi gì.
+- Tồn kho gán trực tiếp như seed nên **không có dòng `StockMovement`**.
+- Bị chặn khi `NODE_ENV=production`. Nên sao lưu DB trước khi chạy (sản phẩm không xóa được, chỉ ẩn).
+
+### Sản phẩm không phân size
+
+`size` vẫn bắt buộc. Quy ước: size `FREE` (không phân biệt hoa thường) nghĩa là **không phân size**: giao diện, thư đơn hàng và thông báo đặt đơn chỉ ghi màu; trang sản phẩm ẩn nhóm "Kích thước" và link "Hướng dẫn chọn size" khi mọi biến thể đều là `FREE`.
+API và validate không đổi; form sửa sản phẩm của admin vẫn thấy `FREE`.
+
 ## Ví dụ curl
 
 ```bash
