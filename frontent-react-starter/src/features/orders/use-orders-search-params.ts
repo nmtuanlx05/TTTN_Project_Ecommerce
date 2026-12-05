@@ -61,5 +61,3 @@ export function useOrdersSearchParams() {
     },
   }
 }
-
-export type OrdersSearch = ReturnType<typeof useOrdersSearchParams>

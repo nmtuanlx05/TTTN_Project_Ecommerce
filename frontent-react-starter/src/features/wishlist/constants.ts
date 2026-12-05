@@ -9,9 +9,6 @@ export const WISHLIST_MAX_ITEMS = 100
 /** Mã lỗi duy nhất của module (409), có trong docs/api/wishlist.md. */
 export const WISHLIST_FULL_CODE = "WISHLIST_FULL"
 
-/** Huy hiệu số lượng ở header: "99+" khi quá ngưỡng này. */
-export const WISHLIST_BADGE_MAX = 99
-
 /**
  * Thẻ đang mở vùng chọn size có chiếm cả hàng (`col-span-2`) không. Mặc định `false`: thử vùng chọn gọn trong chiều rộng thẻ (~12rem) trước;
  * nếu xem bằng mắt thấy chật thì đổi thành `true` (một dòng).
