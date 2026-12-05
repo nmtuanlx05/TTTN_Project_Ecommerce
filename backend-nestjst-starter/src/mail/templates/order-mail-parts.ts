@@ -1,3 +1,4 @@
+import { formatVariant } from '../../common/utils/variant-size';
 import { escapeHtml, toSafeHttpUrl } from '../escape-html';
 import { emailImageUrl } from '../email-image-url';
 import { parseFrontendUrl } from '../mail.config';
@@ -105,7 +106,7 @@ export function shortAddress(...parts: (string | null | undefined)[]): string {
 }
 
 export const variantLabel = (item: OrderMailItem) =>
-  `${item.size} / ${item.color}`;
+  formatVariant(item.size, item.color, ' / ');
 export const lineTotal = (item: OrderMailItem) => item.price * item.quantity;
 export const shippingLabel = (fee: number) =>
   fee === 0 ? 'Miễn phí' : formatVnd(fee);
