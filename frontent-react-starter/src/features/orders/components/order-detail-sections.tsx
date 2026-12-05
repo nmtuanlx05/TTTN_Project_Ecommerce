@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { formatDate, formatTime, formatVnd } from "@/lib/format"
+import { colorSizeLabel } from "@/lib/variant-label"
 import { PAYMENT_METHOD_LABEL } from "../constants"
 import { formatAddress } from "../format-address"
 import type { Order } from "../types"
@@ -42,9 +43,7 @@ function OrderItemsCard({ order }: { order: Order }) {
             <OrderThumb src={item.imageUrl} className="size-16" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="text-body-sm font-medium text-ink">{item.productName}</p>
-              <p className="text-body-sm text-ink-muted">
-                {item.color} · {item.size}
-              </p>
+              <p className="text-body-sm text-ink-muted">{colorSizeLabel(item)}</p>
               <p data-numeric className="text-body-sm text-ink-muted">
                 {formatVnd(item.price)} × {item.quantity}
               </p>

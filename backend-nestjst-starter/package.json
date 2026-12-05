@@ -23,6 +23,7 @@
     "db:migrate:prod": "NODE_ENV=production prisma migrate deploy",
     "db:seed:prod": "NODE_ENV=production prisma db seed",
     "db:dev:fill-images": "ts-node prisma/dev-fill-images.ts",
+    "db:seed:extra": "ts-node prisma/seed-extra-products.ts",
     "media:cleanup": "ts-node scripts/media-cleanup.ts",
     "openapi:export": "nest build && node dist/swagger/export-openapi.js",
     "queue:ping": "ts-node scripts/queue-ping.ts",

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useToast } from "@/components/ui/toast"
+import { sizeColorLabel } from "@/lib/variant-label"
 import { REORDER_REASON_LABEL } from "./constants"
 import { useReorder } from "./queries"
 
@@ -48,7 +49,7 @@ export function useOrderActions({ onReordered }: { onReordered: () => void }) {
         showNotice({
           title: `Đã thêm ${result.added} sản phẩm vào giỏ hàng`,
           lines: result.skipped.map(
-            (item) => `${item.productName} (${item.size}, ${item.color}): ${REORDER_REASON_LABEL[item.reason]}`,
+            (item) => `${item.productName} (${sizeColorLabel(item, ", ")}): ${REORDER_REASON_LABEL[item.reason]}`,
           ),
           openCartAfter: result.added > 0,
         })

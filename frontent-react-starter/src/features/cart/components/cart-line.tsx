@@ -5,6 +5,7 @@ import { QuantityStepper } from "@/components/storefront/quantity-stepper"
 import { Button } from "@/components/ui/button"
 import { formatVnd } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { colorSizeLabel } from "@/lib/variant-label"
 import { useRemoveCartItem, useUpdateCartItem } from "../queries"
 import type { CartItem } from "../types"
 
@@ -55,9 +56,7 @@ function CartLine({
             {formatVnd(item.lineTotal)}
           </span>
         </div>
-        <p className="text-caption text-ink-muted">
-          {item.color} · {item.size}
-        </p>
+        <p className="text-caption text-ink-muted">{colorSizeLabel(item)}</p>
         <p className="text-caption text-ink-muted">{formatVnd(item.unitPrice)}</p>
         {!sellable ? (
           <p className="text-caption font-semibold text-ink">{item.purchasable ? "Hết hàng" : "Không còn bán"}</p>
