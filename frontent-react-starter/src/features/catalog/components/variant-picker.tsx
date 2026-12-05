@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
 import { infoPageHref } from "@/lib/info-pages"
 import { cn } from "@/lib/utils"
+import { hasSize } from "@/lib/variant-label"
 import type { CatalogVariant } from "../types"
 import {
   colorHexOf,
@@ -25,6 +26,7 @@ const AXES: ReadonlyArray<{ axis: Axis; label: string }> = [
  * Hai nhóm chọn: màu (chấm màu theo `colorHex` của biến thể; chưa có mã thì nút chữ) rồi size (pill). Nhãn nhóm ghi kèm giá trị đang chọn.
  * `inStockOnly` (hộp thoại "Thêm nhanh"): giá trị hết hàng bị mờ và không chọn được, lựa chọn luôn rơi vào biến thể còn hàng.
  * `compact` (vùng chọn trong thẻ của ngăn kéo yêu thích, ~12rem): khoảng cách nhỏ hơn, bỏ link hướng dẫn size và bỏ nhóm chỉ có MỘT giá trị (vd. sản phẩm một màu), lựa chọn vẫn đầy đủ.
+ * Mọi biến thể đều size `FREE` (không phân size, `lib/variant-label.ts`): bỏ cả nhóm "Kích thước" cùng link hướng dẫn.
  * Link "Hướng dẫn chọn size" mở trang /thong-tin/huong-dan-chon-size ở TAB MỚI: khách không mất size/màu đang chọn (state của `PurchasePanel`)
  * và hộp thoại "Thêm nhanh" không bị đóng. Có chữ ẩn "(mở tab mới)" cho trình đọc màn hình.
  */
@@ -42,10 +44,15 @@ function VariantPicker({
   compact?: boolean
 }) {
   const id = useId()
+  const axes = AXES.filter(({ axis }) => {
+    const values = optionValues(variants, axis)
+    if (axis === "size" && !values.some(hasSize)) return false
+    return !compact || values.length > 1
+  })
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-4" : "gap-6")}>
-      {AXES.filter(({ axis }) => !compact || optionValues(variants, axis).length > 1).map(({ axis, label }) => (
+      {axes.map(({ axis, label }) => (
         <div key={axis} className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-inline">
             <p id={`${id}-${axis}`} className="text-overline uppercase text-ink">

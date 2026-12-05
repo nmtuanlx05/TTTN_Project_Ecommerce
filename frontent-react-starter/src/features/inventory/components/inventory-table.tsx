@@ -1,6 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatNumber } from "@/lib/format"
 import type { SortOrder } from "@/types/api"
+import { sizeColorLabel } from "@/lib/variant-label"
 import type { InventoryDialogKind } from "../use-inventory-dialog"
 import type { InventoryItem, InventorySortBy } from "../types"
 import { InventoryProductCell } from "./inventory-product-cell"
@@ -77,9 +78,7 @@ function InventoryTable({
             <TableCell>
               <InventoryProductCell item={item} />
             </TableCell>
-            <TableCell className="whitespace-nowrap">
-              {item.size} · {item.color}
-            </TableCell>
+            <TableCell className="whitespace-nowrap">{sizeColorLabel(item)}</TableCell>
             <TableCell>
               <span className="font-mono whitespace-nowrap">{item.sku}</span>
             </TableCell>

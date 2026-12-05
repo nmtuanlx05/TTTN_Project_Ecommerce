@@ -9,6 +9,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { sizeColorLabel } from "@/lib/variant-label"
 import type { InventoryDialogKind } from "../use-inventory-dialog"
 import type { InventoryItem } from "../types"
 
@@ -27,7 +28,7 @@ function InventoryRowActions({
   onOpen: (kind: InventoryDialogKind, item: InventoryItem, trigger: HTMLElement | null) => void
 }) {
   const moreRef = useRef<HTMLButtonElement>(null)
-  const label = `${item.product.name}, ${item.size} · ${item.color}`
+  const label = `${item.product.name}, ${sizeColorLabel(item)}`
 
   return (
     <div className="flex items-center justify-end gap-1">

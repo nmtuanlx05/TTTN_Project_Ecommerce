@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatNumber } from "@/lib/format"
+import { hasSize } from "@/lib/variant-label"
 import type { LowStockVariant } from "../types"
 
 /**
@@ -48,7 +49,8 @@ function LowStock({ total, variants }: { total: number; variants: LowStockVarian
                 <div className="min-w-0">
                   <p className="truncate text-body-sm text-ink">{variant.productName}</p>
                   <p className="text-caption text-ink-muted">
-                    Size {variant.size} · {variant.color} · <span data-numeric>{variant.sku}</span> · Ngưỡng{" "}
+                    {hasSize(variant.size) ? `Size ${variant.size} · ` : null}
+                    {variant.color} · <span data-numeric>{variant.sku}</span> · Ngưỡng{" "}
                     <span data-numeric>{formatNumber(variant.minStock)}</span>
                   </p>
                 </div>

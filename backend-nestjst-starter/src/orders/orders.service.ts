@@ -14,6 +14,7 @@ import {
   LocationsService,
   formatShippingAddress,
 } from '../locations/locations.service';
+import { formatVariant } from '../common/utils/variant-size';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../auth/auth.types';
 import { CancelOrderDto } from './dto/cancel-order.dto';
@@ -84,8 +85,8 @@ interface LineInfo {
 }
 
 // Thông báo nói rõ dòng nào phải xóa hoặc chỉnh; null = dòng đặt được
-function describeLineProblem(line: LineInfo): string | null {
-  const label = `${line.name} (${line.size}, ${line.color})`;
+export function describeLineProblem(line: LineInfo): string | null {
+  const label = `${line.name} (${formatVariant(line.size, line.color, ', ')})`;
   if (!line.purchasable) {
     return `${label} hiện không còn được bán, vui lòng xóa khỏi giỏ hàng`;
   }
@@ -110,11 +111,11 @@ const REORDER_MESSAGES: Record<
     `${label} chỉ thêm được ${got}/${wanted} sản phẩm do giới hạn tồn kho hoặc số lượng tối đa mỗi sản phẩm trong giỏ`,
 };
 
-function reorderMessage(
+export function reorderMessage(
   item: { productName: string; size: string; color: string },
   result: { added: number; quantity: number; reason: AddManyReason | null },
 ) {
-  const label = `${item.productName} (${item.size}, ${item.color})`;
+  const label = `${item.productName} (${formatVariant(item.size, item.color, ', ')})`;
   return REORDER_MESSAGES[result.reason!](label, result.added, result.quantity);
 }
 
