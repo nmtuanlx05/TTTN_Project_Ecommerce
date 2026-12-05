@@ -34,8 +34,6 @@ export const API_TAGS = {
   Uploads: 'Tải ảnh lên',
 } as const;
 
-export type ApiTag = keyof typeof API_TAGS;
-
 // Mặc định TẮT; chỉ bật khi giá trị là "true" (không dựa vào NODE_ENV)
 export function isSwaggerEnabled(raw: string | undefined): boolean {
   return raw?.trim() === 'true';

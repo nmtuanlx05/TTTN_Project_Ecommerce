@@ -71,8 +71,6 @@ export function toCartItem(row: CartItemRow) {
   };
 }
 
-export type CartItemView = ReturnType<typeof toCartItem>;
-
 // subtotal, itemCount chỉ tính dòng mua được; unavailableCount là số dòng còn lại (để giao diện cảnh báo)
 export function toCart(rows: CartItemRow[]) {
   const items = rows.map(toCartItem);
