@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils"
 
 const Select = SelectPrimitive.Root
 const SelectValue = SelectPrimitive.Value
-const SelectGroup = SelectPrimitive.Group
 
 function SelectTrigger({
   className,
@@ -81,7 +80,6 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
 export {
   Select,
   SelectValue,
-  SelectGroup,
   SelectTrigger,
   SelectContent,
   SelectItem,
