@@ -35,3 +35,52 @@ describe("VariantPicker — Hướng dẫn chọn size", () => {
     expect(renderPicker(true)).not.toContain("Hướng dẫn chọn size")
   })
 })
+
+const variant = (id: number, size: string, color: string): CatalogVariant => ({
+  id,
+  sku: `B-${id}`,
+  size,
+  color,
+  colorHex: "#000000",
+  inStock: true,
+})
+
+function renderVariants(variants: CatalogVariant[], inStockOnly = false): string {
+  const [first] = variants
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <VariantPicker
+        variants={variants}
+        choice={{ size: first.size, color: first.color }}
+        onChange={() => {}}
+        inStockOnly={inStockOnly}
+      />
+    </MemoryRouter>,
+  )
+}
+
+describe("VariantPicker — sản phẩm không phân size (FREE)", () => {
+  const FREE_ONLY = [variant(1, "FREE", "Be"), variant(2, "FREE", "Đen")]
+
+  it("mọi biến thể FREE: không có link hướng dẫn, không có nhóm Kích thước, vẫn chọn được màu", () => {
+    for (const html of [renderVariants(FREE_ONLY), renderVariants(FREE_ONLY, true)]) {
+      expect(html).not.toContain("Hướng dẫn chọn size")
+      expect(html).not.toContain("/thong-tin/huong-dan-chon-size")
+      expect(html).not.toContain("Kích thước")
+      expect(html).not.toContain("FREE")
+      expect(html).toContain("Màu sắc")
+    }
+  })
+
+  it("chỉ một size thật vẫn giữ nhóm Kích thước và link", () => {
+    const html = renderVariants([variant(1, "M", "Đen")])
+    expect(html).toContain("Kích thước")
+    expect(html).toContain("Hướng dẫn chọn size")
+  })
+
+  it("lẫn FREE với size thật vẫn giữ nhóm Kích thước và link", () => {
+    const html = renderVariants([variant(1, "FREE", "Đen"), variant(2, "L", "Đen")])
+    expect(html).toContain("Kích thước")
+    expect(html).toContain("Hướng dẫn chọn size")
+  })
+})

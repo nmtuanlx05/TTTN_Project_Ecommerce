@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format"
+import { sizeColorLabel } from "@/lib/variant-label"
 import type { InventoryItem } from "../types"
 
 /** Đầu mọi hộp thoại kho: sản phẩm, biến thể, SKU và các con số hiện tại (lấy từ dòng mới nhất). */
@@ -14,7 +15,7 @@ function StockVariantSummary({ item }: { item: InventoryItem }) {
       <div className="min-w-0">
         <p className="font-medium text-ink">{item.product.name}</p>
         <p className="text-body-sm text-ink-muted">
-          {item.size} · {item.color} ·{" "}
+          {sizeColorLabel(item)} ·{" "}
           <span className="font-mono" data-numeric>
             {item.sku}
           </span>

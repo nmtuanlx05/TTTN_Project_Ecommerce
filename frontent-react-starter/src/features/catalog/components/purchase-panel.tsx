@@ -7,6 +7,7 @@ import { QuantityStepper } from "@/components/storefront/quantity-stepper"
 import { Button } from "@/components/ui/button"
 import { ABOVE_ONLY_MARGIN, useInView } from "@/hooks/use-in-view"
 import { MAX_QUANTITY_PER_ITEM } from "@/lib/cart-rules"
+import { colorSizeLabel } from "@/lib/variant-label"
 import type { CatalogProductDetail } from "../types"
 import { defaultChoice, findVariant, type VariantChoice } from "../variant-options"
 import { StickyBuyBar } from "./sticky-buy-bar"
@@ -83,7 +84,7 @@ function PurchasePanel({
             <StickyBuyBar
               visible={above}
               price={product.price}
-              variantLabel={`${choice.color} · ${choice.size}`}
+              variantLabel={colorSizeLabel(choice)}
               soldOut={!available}
               pending={pending}
               onAdd={add}

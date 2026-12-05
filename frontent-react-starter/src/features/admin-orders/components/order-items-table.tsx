@@ -1,6 +1,7 @@
 import { ImagePreview } from "@/components/shared/image-preview"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatNumber, formatVnd } from "@/lib/format"
+import { colorSizeLabel } from "@/lib/variant-label"
 import type { AdminOrder } from "../types"
 
 /** Dòng hàng là bản chụp lúc đặt (tên, SKU, màu, size, giá) nên không đổi khi sản phẩm bị sửa sau này. */
@@ -34,9 +35,7 @@ function OrderItemsTable({ items }: { items: AdminOrder["items"] }) {
               <TableCell data-numeric className="whitespace-nowrap text-ink-muted">
                 {item.sku}
               </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {item.color} · {item.size}
-              </TableCell>
+              <TableCell className="whitespace-nowrap">{colorSizeLabel(item)}</TableCell>
               <TableCell data-numeric className="text-right">
                 {formatNumber(item.quantity)}
               </TableCell>

@@ -1,5 +1,6 @@
 import { ProductImage } from "@/components/storefront/product-image"
 import { formatVnd } from "@/lib/format"
+import { colorSizeLabel } from "@/lib/variant-label"
 import type { PreviewItem } from "../types"
 
 /** Một dòng hàng trong tóm tắt: ảnh có huy hiệu số lượng, tên, "Màu · Size", thành tiền (giá do backend tính). */
@@ -14,9 +15,7 @@ function SummaryLine({ item }: { item: PreviewItem }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="line-clamp-2 text-body-sm font-medium text-ink">{item.name}</p>
-        <p className="text-caption text-ink-muted">
-          {item.color} · {item.size}
-        </p>
+        <p className="text-caption text-ink-muted">{colorSizeLabel(item)}</p>
       </div>
       <span className="shrink-0 text-body-sm font-semibold text-ink">{formatVnd(item.lineTotal)}</span>
     </li>
