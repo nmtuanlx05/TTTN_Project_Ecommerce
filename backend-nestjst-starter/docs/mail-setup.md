@@ -235,7 +235,7 @@ Không cần chuyển tiền thật: dùng script curl ở `docs/api/payments.md
 - **Không có hủy nhận email / đồng ý nhận mail** (chưa có mail quảng cáo). Làm thật cần cột lưu đồng ý, endpoint công khai nhận token ký có hạn và trang FE.
 - **Không xác minh email, không giới hạn tốc độ đăng ký** (`/auth/register`): ai cũng có thể làm hệ thống gửi thư tới một địa chỉ bất kỳ.
 - Chưa giới hạn tốc độ gửi theo hạn mức của nhà cung cấp SMTP.
-- **`FRONTEND_URL` là `localhost`** thì link trong thư chỉ mở được trên máy dev. **CORS đang gắn cứng `http://localhost:5173`** ([main.ts:14](../src/main.ts#L14)), chưa đọc `FRONTEND_URL`.
+- **`FRONTEND_URL` là `localhost`** thì link trong thư chỉ mở được trên máy dev. `FRONTEND_URL` cũng là origin CORS duy nhất mà API cho phép (`applySecurity` ở `src/security.setup.ts`), nên phải đúng địa chỉ trang web khách thật sự mở (`www.shop.vn` và `shop.vn` là hai origin khác nhau).
 - Chưa kiểm chứng với Gmail thật và các ứng dụng mail thật (phông chữ, ảnh, thư vào Spam): xem mục 3.
 
 **Riêng thư đơn hàng**

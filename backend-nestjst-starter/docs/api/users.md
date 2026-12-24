@@ -5,7 +5,7 @@ chưa chạy thử trên server có database thật.
 
 - Base URL dev: `http://localhost:3000` (đọc `PORT` từ env, mặc định 3000)
 - Content-Type: `application/json`
-- CORS: chỉ cho origin `http://localhost:5173`
+- CORS: chỉ cho origin lấy từ `FRONTEND_URL` của backend (dev: `http://localhost:5173`)
 - **Phân quyền**: mọi endpoint `/users/*` **bắt buộc có token** (`Authorization: Bearer`) và **chỉ ADMIN** được gọi
   (STAFF, CUSTOMER nhận 403; không token nhận 401), trừ `PATCH /users/me/avatar` mở cho mọi role đã đăng nhập (xem mục bên dưới).
   Chỉ ADMIN được đặt hoặc đổi `role`.
