@@ -1,7 +1,9 @@
 import cookieParser from 'cookie-parser';
 import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { applySecurity } from './security.setup';
 import { setupSwagger } from './swagger/setup-swagger';
 
 async function bootstrap() {
@@ -11,8 +13,8 @@ async function bootstrap() {
   configureApp(app);
   // Đọc cookie refresh token (req.cookies)
   app.use(cookieParser());
-  // Cho phép frontend (Vite dev server) gọi API từ origin khác; credentials để trình duyệt gửi/nhận cookie
-  app.enableCors({ origin: 'http://localhost:5173', credentials: true });
+  // CORS: chỉ cho phép đúng trang web trong FRONTEND_URL (đã được validateEnv kiểm khi khởi động)
+  applySecurity(app, app.get(ConfigService).getOrThrow<string>('FRONTEND_URL'));
   // Khi nhận SIGTERM/SIGINT (Ctrl+C, deploy) Nest gọi onModuleDestroy/onApplicationShutdown để đóng kết nối DB, Redis sạch.
   // Cố ý đặt ở đây, KHÔNG đặt trong configureApp: hàm đó dùng chung với các e2e, mỗi lần dựng app trong Jest sẽ thêm
   // listener tín hiệu vào process (cảnh báo MaxListeners, giữ tiến trình sống).
