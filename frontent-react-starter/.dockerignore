@@ -1,0 +1,19 @@
+# Bí mật và cấu hình cục bộ (Vite đọc .env nên tuyệt đối không để lọt vào ảnh)
+.env*
+
+# Sinh lại trong ảnh
+node_modules
+dist
+dist-ssr
+coverage
+
+# Không cần cho build
+.git
+docs
+*.md
+*.log
+.vscode
+.idea
+.claude
+Dockerfile
+.dockerignore
