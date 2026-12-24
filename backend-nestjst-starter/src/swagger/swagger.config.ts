@@ -34,9 +34,18 @@ export const API_TAGS = {
   Uploads: 'Tải ảnh lên',
 } as const;
 
-// Mặc định TẮT; chỉ bật khi giá trị là "true" (không dựa vào NODE_ENV)
+// Người dùng có BẬT cờ hay không: mặc định TẮT, chỉ bật khi giá trị là "true" đúng chữ thường (không nhìn NODE_ENV)
 export function isSwaggerEnabled(raw: string | undefined): boolean {
   return raw?.trim() === 'true';
+}
+
+// ĐIỀU KIỆN DUY NHẤT quyết định Swagger có chạy thật: cờ bật VÀ không phải production.
+// Dùng chung cho setupSwagger và (sau này) cấu hình helmet, để hai nơi không bao giờ lệch nhau.
+export function isSwaggerActive(
+  flag: string | undefined,
+  nodeEnv: string | undefined,
+): boolean {
+  return isSwaggerEnabled(flag) && nodeEnv !== 'production';
 }
 
 // Chỉ nhận trống/'true'/'false' để gõ nhầm (vd 'TRUE', '1') bị phát hiện ngay khi khởi động

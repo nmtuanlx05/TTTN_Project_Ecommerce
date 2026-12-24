@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   INestApplication,
+  Logger,
   Post,
   Type,
   ValidationPipe,
@@ -197,6 +198,83 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         await request(app.getHttpServer()).get(path).expect(404);
       },
     );
+  });
+
+  // 4 trường hợp NODE_ENV x cờ. setupSwagger đọc process.env.NODE_ENV (tham số mặc định) nên test đổi biến thật và PHẢI trả lại.
+  describe('theo NODE_ENV', () => {
+    const SWAGGER_PATHS = ['/docs', '/docs-json', '/docs/swagger-ui-init.js'];
+    // Giá trị NODE_ENV trước mọi test của nhóm này (describe chạy lúc nạp file)
+    const initialNodeEnv = process.env.NODE_ENV;
+    let originalNodeEnv: string | undefined;
+    let warn: jest.SpyInstance;
+    let app: INestApplication<App> | undefined;
+
+    beforeEach(() => {
+      originalNodeEnv = process.env.NODE_ENV;
+      warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    });
+
+    afterEach(async () => {
+      // Gán undefined vào process.env sẽ thành chuỗi "undefined", nên phải xóa hẳn khi giá trị cũ là undefined
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalNodeEnv;
+      jest.restoreAllMocks();
+      await app?.close();
+      app = undefined;
+    });
+
+    // Chỉ lấy log của Swagger: app.init() còn kéo theo cảnh báo của module khác (Cloudinary tắt, VietQR tắt...)
+    const warnings = () =>
+      (warn.mock.calls as unknown[][])
+        .map((call) => String(call[0]))
+        .filter(
+          (m) => m.includes('SWAGGER_ENABLED') || m.includes('Tài liệu API'),
+        );
+
+    async function run(nodeEnv: string, flag: string) {
+      process.env.NODE_ENV = nodeEnv;
+      app = await createApp();
+      const result = setupSwagger(app, flag);
+      await app.init();
+      return result;
+    }
+
+    it('development + cờ true: bật, /docs-json trả 200', async () => {
+      expect(await run('development', 'true')).toBe(true);
+      await request(app!.getHttpServer()).get('/docs-json').expect(200);
+      expect(warnings().some((m) => m.includes('đang BẬT'))).toBe(true);
+    });
+
+    it('development + cờ tắt: không có /docs, không log warn', async () => {
+      expect(await run('development', 'false')).toBe(false);
+      for (const path of SWAGGER_PATHS) {
+        await request(app!.getHttpServer()).get(path).expect(404);
+      }
+      expect(warnings()).toEqual([]);
+    });
+
+    it('production + cờ true: KHÔNG bật, 404 ở mọi đường dẫn tài liệu, có log warn nêu lý do', async () => {
+      expect(await run('production', 'true')).toBe(false);
+      for (const path of SWAGGER_PATHS) {
+        await request(app!.getHttpServer()).get(path).expect(404);
+      }
+      expect(warnings()).toHaveLength(1);
+      expect(warnings()[0]).toContain('NODE_ENV=production');
+      expect(warnings()[0]).toContain('KHÔNG được bật');
+      expect(warnings().some((m) => m.includes('đang BẬT'))).toBe(false);
+    });
+
+    it('production + cờ tắt: 404 và không log warn', async () => {
+      expect(await run('production', 'false')).toBe(false);
+      for (const path of SWAGGER_PATHS) {
+        await request(app!.getHttpServer()).get(path).expect(404);
+      }
+      expect(warnings()).toEqual([]);
+    });
+
+    it('sau mỗi test NODE_ENV được trả lại đúng giá trị cũ', () => {
+      expect(process.env.NODE_ENV).toBe(initialNodeEnv);
+    });
   });
 
   describe('cờ bật', () => {
@@ -548,7 +626,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
 
     // Chốt chặn phụ thuộc nội bộ: Nest đổi cấu trúc container thì phải báo lỗi, không lặng lẽ sinh tài liệu thiếu
     it('đọc được đủ route từ container nội bộ của Nest', () => {
-      expect(collectRouteAccess(app).size).toBe(68);
+      expect(collectRouteAccess(app).size).toBe(70);
       expect(() => collectRouteAccess({} as INestApplication)).toThrow(
         /container nội bộ/,
       );

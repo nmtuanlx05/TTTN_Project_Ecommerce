@@ -313,8 +313,25 @@ và `@nestjs/bullmq` khi cần chạy thật thì được transform qua `transf
 ts-jest KHÔNG chạy plugin Swagger nên schema thuộc tính DTO chỉ kiểm được trên bản build.
 
 **Tài liệu API** (`src/swagger/`, hướng dẫn ở `docs/api-docs.md`): Swagger UI ở `/docs`, JSON ở `/docs-json`, chỉ bật khi
-`SWAGGER_ENABLED=true` (mặc định tắt; giá trị khác `true`/`false`/trống thì app dừng); gắn ở `main.ts`, không ở
-`configureApp`. Webhook SePay và `GET /` cố ý ẩn. Đổi API thì chạy `npm run openapi:export` và commit `docs/api/openapi.json`.
+`SWAGGER_ENABLED=true` **và `NODE_ENV` khác `production`** (mặc định tắt; giá trị khác `true`/`false`/trống thì app dừng). Điều kiện nằm ở MỘT hàm
+`isSwaggerActive` (`src/swagger/swagger.config.ts`), `setupSwagger` và helmet cùng dùng nó, không viết lại. Production mà cờ `true` thì
+không tạo `/docs`, `/docs-json`, log warn nêu lý do, app vẫn chạy. Gắn ở `main.ts`, không ở `configureApp`. Webhook SePay, `GET /` và
+`/health*` cố ý ẩn. Đổi API thì chạy `npm run openapi:export` và commit `docs/api/openapi.json` (lệnh này không đi qua `setupSwagger` nên không bị ảnh hưởng bởi điều kiện trên).
+
+**Bảo mật HTTP** (`src/security.setup.ts`, hàm `applySecurity`, `main.ts` gọi trước `setupSwagger`; test dùng chung): theo thứ tự `trust proxy = 1`,
+helmet 9.0.0 cấu hình mặc định, CORS. **CORS** chỉ cho đúng một origin = phần origin (giao thức + tên miền + cổng, bỏ đường dẫn) của `FRONTEND_URL`,
+`credentials: true`, không dùng `*`. **`trust proxy = 1`**: chỉ tin một proxy (Caddy) đứng ngay trước, KHÔNG dùng `true`; chỉ đúng khi cổng API
+không mở thẳng ra Internet (mở thẳng thì khách tự đặt `X-Forwarded-For` giả được `req.ip`; hiện chưa có code nào đọc `req.ip`). **helmet** chỉ tắt
+`contentSecurityPolicy` khi `isSwaggerActive` là true (Swagger UI cần script nội tuyến); production luôn có CSP. helmet 9 cần Node >= 22 (`.nvmrc` là 24).
+Frontend không nhúng ảnh/file trực tiếp từ API (ảnh ở Cloudinary, QR dựng ở trình duyệt) nên `Cross-Origin-Resource-Policy` mặc định không ảnh hưởng;
+có `<img src=API>` thì phải xét lại.
+
+**Health check** (`src/health/`, cả hai `@Public`, ẩn khỏi Swagger, không đăng nhập): `GET /health` trả 200 ngay, KHÔNG chạm DB hay Redis (hỏi "tiến trình còn sống không").
+`GET /health/ready` chạy `SELECT 1` qua `PrismaService`, chờ tối đa 3 giây (`READY_TIMEOUT_MS`); lỗi hoặc quá hạn đều trả 503 `{ message: "Dịch vụ chưa sẵn sàng", code: "NOT_READY" }`
+(đúng một câu cho mọi nguyên nhân, không lộ lỗi gốc). Nguyên nhân thật chỉ vào log dưới dạng mã an toàn qua `safeErrorCode`: `DB_TIMEOUT` khi quá hạn, hoặc mã lỗi kết nối
+(vd `ECONNREFUSED`). Không kiểm Redis (Redis lỗi thì `/health/ready` vẫn trả 200). Truy vấn quá hạn vẫn chạy nền tới khi driver trả lời, có thể giữ một kết nối của pool.
+Dự định khi đóng gói Docker (chưa có Dockerfile): healthcheck của container dùng `/health`, script deploy chờ `/health/ready`. Docker Compose chỉ ĐÁNH DẤU container healthy/unhealthy,
+không tự khởi động lại container unhealthy.
 
 ## Quy ước Auth
 
@@ -331,7 +348,7 @@ Code ở `src/auth/`; chi tiết endpoint ở `docs/api/auth.md`. Passport: `Loc
 - **Biến môi trường** (mẫu trong `.env.example`, không commit secret thật): `JWT_ACCESS_SECRET`, `JWT_ACCESS_EXPIRES_IN`,
   `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`. Thiếu biến thì app không khởi động (`src/config/env.validation.ts`).
   Lưu trữ ảnh có biến riêng (tùy chọn, xem `docs/cloudinary-setup.md`): `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET`/`FOLDER_PREFIX`, `MEDIA_*`, `ALLOW_EXTERNAL_IMAGE_URLS`; thiếu khóa Cloudinary không làm app dừng.
-  Tài liệu API: `SWAGGER_ENABLED` (tùy chọn, mặc định tắt).
+  Tài liệu API: `SWAGGER_ENABLED` (tùy chọn, mặc định tắt; production luôn bỏ qua cờ này). `FRONTEND_URL` vừa là địa chỉ trang web trong link mail vừa là origin CORS duy nhất được phép.
   `ADMIN_EMAIL`/`ADMIN_PASSWORD` chỉ dùng cho `npx prisma db seed` (tạo ADMIN đầu tiên, chạy lại an toàn).
 - `JwtStrategy`/`JwtRefreshStrategy` luôn tải lại user từ DB: khóa tài khoản hoặc đổi role có hiệu lực ngay.
 - Login: sai email hoặc mật khẩu → 401 cùng một câu; đúng mật khẩu nhưng `isActive=false` → 403. Email luôn được chuẩn hóa
@@ -383,7 +400,7 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   - Lint kiểm tra bằng `npx eslint "{src,apps,libs,test}/**/*.ts"` (không `--fix`). `npm run lint` có `--fix` nên tự sửa
     file; nếu chạy thì xem lại `git status` và `git diff` sau đó.
   - `npm run build` và `npm test`; e2e chỉ chạy cho module đang sửa (có logic tiền/tồn kho).
-  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 22 suite. Mọi lỗi lint/test
+  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 23 suite. Mọi lỗi lint/test
     phát sinh đều do thay đổi hiện tại.
 
 ## Việc tồn đọng
@@ -409,5 +426,5 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
 - **Thanh toán VietQR chưa kiểm chứng thật**: khóa dòng/đua (xác nhận ↔ hết hạn, hai webhook cùng id) chỉ được bảo vệ bằng thiết kế và test Prisma giả; chưa thử với MySQL thật, webhook SePay thật, hay quét QR bằng app ngân hàng (xem danh sách ở `docs/api/payments.md`). Bảng BIN ngân hàng chỉ MB (970422) đã kiểm chứng.
 - **Chưa có**: hoàn tiền tự động và luồng "Staff tạo yêu cầu hủy, Admin duyệt" cho đơn đã thanh toán, cổng VNPay, hoàn hàng `RETURNED`, giới hạn voucher theo khách, guest checkout, email cho các trạng thái đơn sau (xác nhận, giao, hủy), outbox/`email_logs` cho mail.
 - **Chưa giới hạn số lần đăng nhập sai** (chưa có rate limit/lockout) cho `/auth/login`.
-- **Số test hiện tại**: 1161 unit, 640 e2e (22 suite e2e), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
+- **Số test hiện tại**: 1207 unit (66 suite), 649 e2e (23 suite e2e), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
   `checkout-voucher`, `checkout-idempotency`, `transaction-isolation` đã chạy thật và qua (hai file checkout còn khẳng định đúng một job thư xác nhận mỗi đơn); `payment-confirm` (Admin xác nhận đồng thời, đúng một job thư thanh toán) mới thêm, chưa chạy thật; `constraints` có phát hiện `đ` ≠ `d` ở trên, đã tách thành ca hoa/thường, ca khác dấu và ca ghi nhận hành vi (xem số lượng và kết quả bằng `npm run test:db`).

@@ -19,6 +19,7 @@ import { VouchersModule } from './vouchers/vouchers.module';
 import { UploadModule } from './uploads/upload.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { WishlistModule } from './wishlist/wishlist.module';
+import { HealthModule } from './health/health.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PaymentsSchedulerModule } from './payments/payments-scheduler.module';
 import { MediaSchedulerModule } from './media/media-scheduler.module';
@@ -54,6 +55,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     PaymentsModule,
     PaymentsSchedulerModule,
     MediaSchedulerModule,
+    HealthModule,
     // Phần tử mảng được tính theo thứ tự, nên dòng này chạy SAU ConfigModule.forRoot() ở đầu mảng
     // (forRoot đã nạp file .env vào process.env). Điều kiện là tĩnh: quyết định lúc nạp file, không đổi khi chạy.
     ...(parseWorkerEnabled(process.env.QUEUE_WORKER_ENABLED)

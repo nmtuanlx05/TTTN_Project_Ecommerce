@@ -120,7 +120,13 @@ describe('Phân quyền của mọi route (quét metadata controller)', () => {
   it('quét được controller (tránh test qua vì không tìm thấy route nào)', () => {
     expect(routes.length).toBeGreaterThan(20);
     expect(routes.map((r) => r.key)).toEqual(
-      expect.arrayContaining(['GET /users', 'POST /auth/login', 'GET /']),
+      expect.arrayContaining([
+        'GET /users',
+        'POST /auth/login',
+        'GET /',
+        'GET /health',
+        'GET /health/ready',
+      ]),
     );
   });
 

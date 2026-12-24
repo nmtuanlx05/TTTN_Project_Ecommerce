@@ -5,8 +5,9 @@ Viết theo code ở `src/swagger/`. Có hai dạng: trang Swagger UI chạy cù
 
 ## Bật Swagger UI
 
-Biến `SWAGGER_ENABLED`, **mặc định tắt**. Chỉ bật khi giá trị là `true`; chỉ nhận trống, `true` hoặc `false`,
-giá trị khác (`TRUE`, `1`...) làm app dừng khi khởi động. Không phụ thuộc `NODE_ENV`.
+Biến `SWAGGER_ENABLED`, **mặc định tắt**. Chỉ bật khi giá trị là `true` **và `NODE_ENV` khác `production`**; chỉ nhận trống, `true`
+hoặc `false`, giá trị khác (`TRUE`, `1`...) làm app dừng khi khởi động. Ở production, cờ `true` bị bỏ qua: không có `/docs` và
+`/docs-json`, log ghi một dòng cảnh báo nêu lý do, app vẫn chạy bình thường.
 
 ```bash
 npm run db:up                              # MySQL, Redis, Mailpit cho máy dev
@@ -18,7 +19,8 @@ SWAGGER_ENABLED=true npm run start:dev     # hoặc khai báo trong file env c�
 | `http://localhost:3000/docs` | Giao diện Swagger UI (cổng theo `PORT`) |
 | `http://localhost:3000/docs-json` | Tài liệu OpenAPI dạng JSON |
 
-Khi tắt, cả hai đường dẫn trả 404. Không phục vụ bản YAML.
+Khi tắt (hoặc bị chặn do production), cả hai đường dẫn trả 404. Không phục vụ bản YAML. Khi Swagger đang chạy, `Content-Security-Policy`
+của helmet được tắt để trang tải được script của Swagger UI; khi Swagger không chạy thì header này luôn bật.
 
 ## Cảnh báo
 
@@ -27,7 +29,7 @@ Khi tắt, cả hai đường dẫn trả 404. Không phục vụ bản YAML.
   - `PATCH /admin/orders/{id}/status` và các API `/admin/inventory/...` đổi tồn kho thật.
   - Đăng ký, đặt đơn, xác nhận thanh toán đặt job gửi mail qua SMTP đang cấu hình.
   - `/uploads/...` đẩy ảnh lên Cloudinary thật và tính vào hạn mức.
-- **Không bật công khai ở môi trường thật.** Hai đường dẫn tài liệu không đi qua guard đăng nhập: ai truy cập được
+- **Không bật công khai ở môi trường thật** (production đã tự chặn, xem trên). Hai đường dẫn tài liệu không đi qua guard đăng nhập: ai truy cập được
   server cũng xem được toàn bộ danh sách API. App cũng chưa giới hạn số lần đăng nhập sai.
 
 ## Xác thực khi thử API

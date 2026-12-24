@@ -6,7 +6,7 @@ tìm kiếm, trùng tên/slug, xóa danh mục không rỗng) chưa được tes
 
 - Base URL dev: `http://localhost:3000` (đọc `PORT` từ env, mặc định 3000)
 - Content-Type: `application/json`
-- CORS: origin `http://localhost:5173`, bật `credentials`
+- CORS: origin lấy từ `FRONTEND_URL` của backend (dev: `http://localhost:5173`), bật `credentials`
 - Dạng response thành công/lỗi chung: xem `docs/api/users.md` (mục "Dạng response chung").
 - Xác thực: header `Authorization: Bearer <accessToken>` (lấy từ `POST /auth/login`, xem `docs/api/auth.md`).
   `JwtAuthGuard` bật toàn cục: endpoint không đánh dấu public mà thiếu token → 401.
