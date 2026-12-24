@@ -302,7 +302,7 @@ Backend NestJS (`backend-nestjst-starter`). Mọi chi tiết endpoint nằm ở
 **Cấu hình.** `VITE_API_URL` trong `.env` (mẫu ở `.env.example`, dev là
 `http://localhost:3000`). Thiếu biến này thì app báo lỗi ngay lúc nạp. Vite chỉ đọc
 `.env` lúc khởi động nên sửa xong phải chạy lại `npm run dev`. Backend chỉ cho CORS
-origin `http://localhost:5173`, nên dev server phải chạy đúng cổng đó.
+đúng một origin, lấy từ `FRONTEND_URL` của backend (dev: `http://localhost:5173`), nên dev server phải chạy đúng cổng đó.
 
 **Phân tầng — mỗi tầng một việc:**
 
