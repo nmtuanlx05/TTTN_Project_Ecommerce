@@ -548,7 +548,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
 
     // Chốt chặn phụ thuộc nội bộ: Nest đổi cấu trúc container thì phải báo lỗi, không lặng lẽ sinh tài liệu thiếu
     it('đọc được đủ route từ container nội bộ của Nest', () => {
-      expect(collectRouteAccess(app).size).toBe(68);
+      expect(collectRouteAccess(app).size).toBe(70);
       expect(() => collectRouteAccess({} as INestApplication)).toThrow(
         /container nội bộ/,
       );
