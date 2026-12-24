@@ -3,6 +3,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { buildOpenApiDocument } from './build-document';
 import {
   API_TITLE,
+  isSwaggerActive,
   isSwaggerEnabled,
   SWAGGER_JSON_PATH,
   SWAGGER_PATH,
@@ -13,8 +14,17 @@ import {
 export function setupSwagger(
   app: INestApplication,
   flag: string | undefined = process.env.SWAGGER_ENABLED,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
 ): boolean {
-  if (!isSwaggerEnabled(flag)) return false;
+  if (!isSwaggerActive(flag, nodeEnv)) {
+    // Có xin bật nhưng bị chặn vì production: nói rõ lý do để người vận hành không ngạc nhiên (app vẫn chạy)
+    if (isSwaggerEnabled(flag)) {
+      new Logger('Swagger').warn(
+        'SWAGGER_ENABLED=true nhưng NODE_ENV=production nên tài liệu API KHÔNG được bật (không có /docs và /docs-json).',
+      );
+    }
+    return false;
+  }
 
   SwaggerModule.setup(SWAGGER_PATH, app, buildOpenApiDocument(app), {
     jsonDocumentUrl: SWAGGER_JSON_PATH,
