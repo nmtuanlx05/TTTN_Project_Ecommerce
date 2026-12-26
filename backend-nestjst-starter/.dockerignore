@@ -1,0 +1,22 @@
+# Bí mật: KHÔNG được vào ảnh, cũng không được gửi cho Docker khi build
+.env*
+
+# Sinh lại bên trong ảnh
+node_modules
+dist
+src/generated
+coverage
+*.tsbuildinfo
+
+# Không cần để build hoặc chạy
+.git
+test
+docs
+scripts
+docker
+docker-compose*.yml
+Dockerfile
+.dockerignore
+.vscode
+.claude
+*.md
