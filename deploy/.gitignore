@@ -1,0 +1,4 @@
+# Mọi file biến môi trường chứa giá trị thật; chỉ .env.example được commit
+.env
+.env.*
+!.env.example

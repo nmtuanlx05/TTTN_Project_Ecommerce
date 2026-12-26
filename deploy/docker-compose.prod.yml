@@ -1,0 +1,184 @@
+# Compose cho production. Chạy từ thư mục deploy/: docker compose -f docker-compose.prod.yml up -d --wait
+# Đặt tên project riêng để container (mono-prod-*), mạng, volume KHÔNG trùng với compose dev (project tên theo thư mục backend).
+name: mono-prod
+
+# Giới hạn dung lượng log mỗi container (3 file x 10 MB), không để log phình mãi
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    # Đúng hai cờ như dev (collation ảnh hưởng ràng buộc duy nhất, xem CLAUDE.md)
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      # Mật khẩu root CHỈ có ở service này; api và migrate không nhận
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Thiếu MYSQL_ROOT_PASSWORD trong deploy/.env}
+      # Ảnh mysql tự tạo database và tài khoản thường này LẦN ĐẦU khởi tạo volume; tài khoản chỉ có quyền trên đúng database này
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Thiếu MYSQL_DATABASE trong deploy/.env}
+      MYSQL_USER: ${MYSQL_USER:?Thiếu MYSQL_USER trong deploy/.env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Thiếu MYSQL_PASSWORD trong deploy/.env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [data]
+    healthcheck:
+      # -h 127.0.0.1 (qua TCP) vì lúc khởi tạo MySQL bật một server tạm không nghe TCP; $$ để biến được đọc BÊN TRONG container
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction # hết bộ nhớ thì từ chối ghi, KHÔNG xóa key: không mất job BullMQ âm thầm
+      - --appendonly
+      - 'yes' # AOF: job còn nguyên sau khi Redis khởi động lại
+      - --appendfsync
+      - everysec
+      - --requirepass
+      - ${REDIS_PASSWORD:?Thiếu REDIS_PASSWORD trong deploy/.env}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD} # cho healthcheck bên dưới đọc
+    volumes:
+      - redis_data:/data
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    logging: *default-logging
+
+  # Chạy một lần: áp migration rồi thoát. Seed KHÔNG tự chạy (xem lệnh tay ở cuối file)
+  migrate:
+    image: ${MIGRATE_IMAGE:?Thiếu MIGRATE_IMAGE trong deploy/.env}
+    restart: 'no'
+    environment:
+      # Tài khoản thường (không phải root); host "mysql" là tên service trong mạng data
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}
+      # Chỉ dùng khi chạy seed bằng tay; để trống thì seed từ chối chạy
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [data]
+    logging: *default-logging
+
+  api:
+    image: ${API_IMAGE:?Thiếu API_IMAGE trong deploy/.env}
+    restart: unless-stopped
+    init: true # tiến trình init nhỏ (tini) làm PID 1: nhận tín hiệu tắt và dọn tiến trình con
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Thiếu JWT_ACCESS_SECRET}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:?Thiếu JWT_ACCESS_EXPIRES_IN}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Thiếu JWT_REFRESH_SECRET}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:?Thiếu JWT_REFRESH_EXPIRES_IN}
+      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MAIL_HOST: ${MAIL_HOST:?Thiếu MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:?Thiếu MAIL_PORT}
+      MAIL_FROM: ${MAIL_FROM:?Thiếu MAIL_FROM}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      FRONTEND_URL: ${FRONTEND_URL:?Thiếu FRONTEND_URL}
+      # Tùy chọn (rỗng = tính năng tắt hoặc dùng mặc định)
+      VIETQR_BANK_BIN: ${VIETQR_BANK_BIN:-}
+      VIETQR_ACCOUNT_NO: ${VIETQR_ACCOUNT_NO:-}
+      VIETQR_ACCOUNT_NAME: ${VIETQR_ACCOUNT_NAME:-}
+      VIETQR_BANK_NAME: ${VIETQR_BANK_NAME:-}
+      PAYMENT_EXPIRE_MINUTES: ${PAYMENT_EXPIRE_MINUTES:-}
+      SEPAY_WEBHOOK_API_KEY: ${SEPAY_WEBHOOK_API_KEY:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER_PREFIX: ${CLOUDINARY_FOLDER_PREFIX:-}
+      QUEUE_WORKER_ENABLED: ${QUEUE_WORKER_ENABLED:-}
+      MEDIA_CLEANUP_ENABLED: ${MEDIA_CLEANUP_ENABLED:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully # migrate thoát mã 0 mới chạy api
+    networks: [data, edge] # data để nói chuyện với mysql/redis; edge để Caddy tới được và để ra Internet (mail, Cloudinary)
+    healthcheck:
+      # Cùng lệnh với HEALTHCHECK trong ảnh nhưng kiểm mỗi 10 giây (ảnh gốc 30 giây) để `up --wait` không chờ lâu
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *default-logging
+
+  web:
+    image: ${WEB_IMAGE:?Thiếu WEB_IMAGE trong deploy/.env}
+    restart: unless-stopped
+    networks: [edge]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-T', '3', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: # DUY NHẤT service mở cổng ra ngoài
+      - '80:80'
+      - '443:443'
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?Thiếu WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN:?Thiếu API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # chứng chỉ HTTPS: phải bền, mất thì xin lại (Let's Encrypt giới hạn số lần xin)
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks: [edge]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-T', '3', '-O', '/dev/null', 'http://127.0.0.1:2019/config/'] # admin API nội bộ của Caddy, không publish
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging: *default-logging
+
+networks:
+  data:
+    internal: true # không có đường ra Internet, không ai ngoài vào được
+  edge: {}
+
+volumes:
+  mysql_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+# Seed tay (tạo ADMIN đầu tiên và dữ liệu mẫu), CHỈ chạy khi bạn quyết định:
+#   docker compose -f docker-compose.prod.yml run --rm migrate npx prisma db seed
+# Xong nên xóa ADMIN_PASSWORD khỏi deploy/.env.
