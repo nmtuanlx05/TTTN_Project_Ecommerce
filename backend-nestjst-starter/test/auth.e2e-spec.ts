@@ -537,27 +537,6 @@ describe('Auth API (e2e, Prisma giả)', () => {
     expect(lastSession().revokedReason).toBe('LOGOUT');
   });
 
-  it('đăng xuất mọi thiết bị: mọi phiên của user bị hủy, user khác không bị', async () => {
-    const phone = await signIn();
-    const laptop = await signIn();
-    const admin = await signIn('admin@gmail.com');
-
-    const res = await request(server())
-      .post('/auth/logout-all')
-      .set('Authorization', `Bearer ${phone.token}`)
-      .expect(200);
-    expect(refreshCookie(res)).toMatch(/^refresh_token=;/);
-
-    await me(phone.token).expect(401);
-    await me(laptop.token).expect(401);
-    await refresh(laptop.cookie).expect(401);
-    await me(admin.token).expect(200);
-  });
-
-  it('logout-all cần access token', async () => {
-    await request(server()).post('/auth/logout-all').expect(401);
-  });
-
   it('admin khóa rồi mở khóa: phiên cũ không sống lại', async () => {
     const victim = await signIn();
     const admin = await signIn('admin@gmail.com');

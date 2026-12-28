@@ -6,7 +6,6 @@ import { REVOKED_SESSION_KEEP_MS } from './auth.constants';
 
 export type SessionRevokeReason =
   | 'LOGOUT'
-  | 'LOGOUT_ALL'
   | 'TOKEN_REUSE'
   | 'USER_LOCKED'
   | 'REPLACED';
@@ -82,7 +81,7 @@ export class SessionsService {
   }
 
   // Hủy MỌI phiên của một user. Truyền `db` là transaction khi cần cùng thành/bại với thay đổi khác
-  // (khóa tài khoản; sau này là đặt lại mật khẩu).
+  // (khóa tài khoản; sau này là quên/đặt lại mật khẩu).
   async revokeAllForUser(
     userId: number,
     reason: SessionRevokeReason,

@@ -96,10 +96,3 @@ export const LogoutDocs = () =>
     summary: 'Đăng xuất thiết bị hiện tại',
     description: `Hủy phiên của ${COOKIE} và xóa cookie. Không cần access token. Token của phiên này mất hiệu lực ngay.`,
   });
-
-export const LogoutAllDocs = () =>
-  ApiOperation({
-    summary: 'Đăng xuất mọi thiết bị',
-    description:
-      'Hủy mọi phiên của tài khoản đang đăng nhập (kể cả thiết bị này) và xóa cookie. Token đã phát mất hiệu lực ngay.',
-  });

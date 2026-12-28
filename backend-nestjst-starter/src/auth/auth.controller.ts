@@ -21,12 +21,7 @@ import { LocalAuthGuard } from './guards/local-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiErrors } from '../swagger/api-envelope.decorator';
-import {
-  LoginDocs,
-  LogoutAllDocs,
-  LogoutDocs,
-  RefreshDocs,
-} from '../swagger/flows/auth.docs';
+import { LoginDocs, LogoutDocs, RefreshDocs } from '../swagger/flows/auth.docs';
 import {
   LOGIN_RATE_LIMIT,
   REFRESH_RATE_LIMIT,
@@ -109,19 +104,6 @@ export class AuthController {
     res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());
     await this.authService.logout(readRefreshCookie(req));
     return { message: 'Đăng xuất thành công' };
-  }
-
-  @Post('logout-all')
-  @ApiBearerAuth()
-  @LogoutAllDocs()
-  @HttpCode(HttpStatus.OK)
-  async logoutAll(
-    @CurrentUser() user: AuthUser,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    await this.authService.logoutAll(user.id);
-    res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());
-    return { message: 'Đã đăng xuất khỏi mọi thiết bị' };
   }
 
   @Get('me')

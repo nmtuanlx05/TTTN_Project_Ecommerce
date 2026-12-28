@@ -102,22 +102,23 @@ describe('Phiên đăng nhập (MySQL thật)', () => {
     expect(await meStatus(token)).toBe(401);
   });
 
-  it('logout-all hủy mọi phiên; phiên hết hạn và phiên hủy lâu được dọn', async () => {
+  it('đăng xuất chỉ hủy phiên hiện tại; phiên đã hủy lâu và hết hạn được dọn', async () => {
     const first = await signIn();
     const second = await signIn();
 
-    const res = await post('/auth/logout-all', {
-      authorization: `Bearer ${first.token}`,
-    });
-    expect(res.status).toBe(200);
-    expect(await meStatus(second.token)).toBe(401);
-    expect((await refresh(second.cookie)).status).toBe(401);
+    expect((await post('/auth/logout', { cookie: first.cookie })).status).toBe(
+      200,
+    );
+    expect(await meStatus(first.token)).toBe(401);
+    expect(await meStatus(second.token)).toBe(200);
 
     const sessions = ctx.app.get(SessionsService);
     // Vừa hủy: còn giữ lại
     expect(await sessions.deleteStale()).toBe(0);
+    // 8 ngày sau: phiên đã hủy và phiên giả của createUser (hết hạn) bị xóa, phiên còn hạn thì giữ
     const later = new Date(Date.now() + 8 * 24 * 60 * 60_000);
-    expect(await sessions.deleteStale(later)).toBe(3);
+    expect(await sessions.deleteStale(later)).toBe(2);
+    expect(await meStatus(second.token)).toBe(200);
   });
 
   it('admin khóa tài khoản: mọi phiên bị hủy', async () => {

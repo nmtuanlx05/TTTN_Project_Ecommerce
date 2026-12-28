@@ -96,7 +96,7 @@ model AuthSession {
   lastUsedAt        DateTime  @default(now())
   expiresAt         DateTime // hạn TỐI ĐA của phiên (tạo + 30 ngày), không gia hạn
   revokedAt         DateTime? // có giá trị = phiên đã bị hủy
-  revokedReason     String?   @db.VarChar(30) // LOGOUT, LOGOUT_ALL, TOKEN_REUSE, USER_LOCKED, REPLACED
+  revokedReason     String?   @db.VarChar(30) // LOGOUT, TOKEN_REUSE, USER_LOCKED, REPLACED
 
   @@index([userId, revokedAt])
   @@index([expiresAt])

@@ -201,10 +201,6 @@ export class AuthService {
     if (refreshToken) await this.revokeByToken(refreshToken, 'LOGOUT');
   }
 
-  logoutAll(userId: number): Promise<void> {
-    return this.sessions.revokeAllForUser(userId, 'LOGOUT_ALL');
-  }
-
   private async revokeByToken(token: string, reason: 'LOGOUT' | 'REPLACED') {
     let payload: RefreshTokenPayload;
     try {
