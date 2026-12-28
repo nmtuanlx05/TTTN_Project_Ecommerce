@@ -17,6 +17,7 @@ import { Paginated } from '../src/common/paginated';
 import { UsersService } from '../src/users/users.service';
 import { AdminVouchersController } from '../src/vouchers/admin-vouchers.controller';
 import { AdminVouchersService } from '../src/vouchers/admin-vouchers.service';
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -64,6 +65,7 @@ describe('/admin/vouchers (e2e, service giả)', () => {
       controllers: [AdminVouchersController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: AdminVouchersService, useValue: service },
@@ -85,7 +87,7 @@ describe('/admin/vouchers (e2e, service giả)', () => {
     const jwt = moduleRef.get(JwtService);
     for (const [id, u] of Object.entries(users)) {
       tokens[u.role] = jwt.sign(
-        { sub: Number(id), role: u.role },
+        { sub: Number(id), role: u.role, sid: TEST_SESSION_ID },
         { secret: SECRET },
       );
     }

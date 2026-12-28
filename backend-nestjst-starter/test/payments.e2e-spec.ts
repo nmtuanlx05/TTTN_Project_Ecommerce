@@ -17,6 +17,7 @@ import { PaymentConfigService } from '../src/payments/payment-config.service';
 import { PaymentsService } from '../src/payments/payments.service';
 import { SepayWebhookController } from '../src/payments/sepay-webhook.controller';
 import { UsersService } from '../src/users/users.service';
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -96,6 +97,7 @@ describe('Payments API (e2e, service giả)', () => {
       controllers: [SepayWebhookController, AdminPaymentsController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: PaymentsService, useValue: paymentsService },
@@ -115,7 +117,7 @@ describe('Payments API (e2e, service giả)', () => {
     const jwt = moduleRef.get(JwtService);
     for (const [id, user] of Object.entries(fakeUsers)) {
       tokens[user.role] = jwt.sign(
-        { sub: Number(id), role: user.role },
+        { sub: Number(id), role: user.role, sid: TEST_SESSION_ID },
         { secret: ACCESS_SECRET },
       );
     }

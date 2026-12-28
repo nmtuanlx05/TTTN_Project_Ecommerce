@@ -15,6 +15,7 @@ import { LOCATION_INDEX } from '../src/locations/locations.data';
 import { LocationsController } from '../src/locations/locations.controller';
 import { LocationsService } from '../src/locations/locations.service';
 import { UsersService } from '../src/users/users.service';
+import { fakeSessionsProvider } from './shims/fake-sessions';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -31,6 +32,7 @@ describe('Locations API (e2e)', () => {
       controllers: [LocationsController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         LocationsService,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         {

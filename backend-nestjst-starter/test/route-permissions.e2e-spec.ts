@@ -20,6 +20,8 @@ jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 const ALLOWED_FOR_ANY_LOGGED_IN_USER: Record<string, string> = {
   // Thông tin của chính người đang đăng nhập (user lấy từ token)
   'GET /auth/me': 'Trả về chính user trong token, mọi role đều cần.',
+  'POST /auth/logout-all':
+    'Mọi role tự hủy phiên của chính mình; id lấy từ token.',
   // Mọi role đều có ảnh đại diện; file lưu theo uuid, không gắn với route nhạy cảm nào
   'POST /uploads/avatars': 'Mọi role tự tải ảnh đại diện của mình lên.',
   // Id lấy từ token, không nhận id trong đường dẫn nên chỉ sửa được chính mình

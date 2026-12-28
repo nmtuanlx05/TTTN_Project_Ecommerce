@@ -4,9 +4,11 @@ import { PassportStrategy } from '@nestjs/passport';
 import type { Request } from 'express';
 import { Strategy } from 'passport-jwt';
 import { UsersService } from '../../users/users.service';
-import { MSG_UNAUTHORIZED, REFRESH_COOKIE_NAME } from '../auth.constants';
-import type { AuthUser, RefreshTokenPayload } from '../auth.types';
+import { MSG_UNAUTHORIZED } from '../auth.constants';
+import type { RefreshContext, RefreshTokenPayload } from '../auth.types';
+import { readRefreshCookie } from '../refresh-cookie';
 
+// Ở đây chỉ kiểm chữ ký, hạn và user. Phiên (còn sống không, token có phải bản mới nhất không) do AuthService.refresh kiểm.
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(
   Strategy,
@@ -18,20 +20,26 @@ export class JwtRefreshStrategy extends PassportStrategy(
   ) {
     super({
       // Refresh token nằm trong cookie httpOnly, không đọc từ header
-      jwtFromRequest: (req: Request) =>
-        (req?.cookies as Record<string, string> | undefined)?.[
-          REFRESH_COOKIE_NAME
-        ] ?? null,
+      jwtFromRequest: (req: Request) => readRefreshCookie(req),
       secretOrKey: config.getOrThrow<string>('JWT_REFRESH_SECRET'),
       ignoreExpiration: false,
+      passReqToCallback: true,
     });
   }
 
-  async validate(payload: RefreshTokenPayload): Promise<AuthUser> {
+  async validate(
+    req: Request,
+    payload: RefreshTokenPayload,
+  ): Promise<RefreshContext> {
+    const refreshToken = readRefreshCookie(req);
+    // Token cấp trước khi có bảng phiên không có sid: phải đăng nhập lại
+    if (!payload.sid || !refreshToken) {
+      throw new UnauthorizedException(MSG_UNAUTHORIZED);
+    }
     const user = await this.usersService.findForAuth(payload.sub);
     if (!user || !user.isActive) {
       throw new UnauthorizedException(MSG_UNAUTHORIZED);
     }
-    return user;
+    return { user, sessionId: payload.sid, refreshToken };
   }
 }

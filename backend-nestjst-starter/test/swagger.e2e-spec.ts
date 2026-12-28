@@ -312,7 +312,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         title: 'Mono Studio API',
         version: '1.0',
       });
-      expect(operations.size).toBe(66);
+      expect(operations.size).toBe(67);
       for (const key of [
         'POST /auth/login',
         'GET /products',
@@ -368,7 +368,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
         .map(([key]) => key)
         .sort();
       expect(withoutBearer).toEqual([...PUBLIC_OPERATIONS].sort());
-      expect(operations.size - withoutBearer.length).toBe(56);
+      expect(operations.size - withoutBearer.length).toBe(57);
     });
 
     it('ghi quyền truy cập theo @Roles/@Public thật', () => {
@@ -626,7 +626,7 @@ describe('Swagger (e2e, hạ tầng giả)', () => {
 
     // Chốt chặn phụ thuộc nội bộ: Nest đổi cấu trúc container thì phải báo lỗi, không lặng lẽ sinh tài liệu thiếu
     it('đọc được đủ route từ container nội bộ của Nest', () => {
-      expect(collectRouteAccess(app).size).toBe(70);
+      expect(collectRouteAccess(app).size).toBe(71);
       expect(() => collectRouteAccess({} as INestApplication)).toThrow(
         /container nội bộ/,
       );

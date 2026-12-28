@@ -15,6 +15,8 @@ import {
   FakeQueueModule,
   NoopQueueWorkerModule,
 } from './shims/fake-queue.module';
+import { SessionsService } from '../src/auth/sessions.service';
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
 
 // Smoke test nạp AppModule THẬT nhưng KHÔNG chạm database:
 //  1) biến môi trường giả, đặt TRƯỚC khi nạp AppModule (ép ghi đè, không phụ thuộc shell/.env);
@@ -54,6 +56,8 @@ describe('AppController (e2e, Prisma giả)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue(fakePrisma)
+      .overrideProvider(SessionsService)
+      .useValue(fakeSessionsProvider.useValue)
       .overrideProvider(PaymentExpiryCron)
       .useValue({})
       .overrideProvider(MediaCleanupCron)
@@ -96,7 +100,10 @@ describe('AppController (e2e, Prisma giả)', () => {
     });
     const token = app
       .get(JwtService)
-      .sign({ sub: 1, role: 'ADMIN' }, { secret: JWT_SECRET });
+      .sign(
+        { sub: 1, role: 'ADMIN', sid: TEST_SESSION_ID },
+        { secret: JWT_SECRET },
+      );
 
     const res = await request(app.getHttpServer())
       .get('/')

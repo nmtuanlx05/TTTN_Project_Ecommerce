@@ -3,7 +3,7 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { JwtRefreshGuard } from '../src/auth/guards/jwt-refresh.guard';
 import { LocalAuthGuard } from '../src/auth/guards/local-auth.guard';
 import { LoginAttemptsService } from '../src/auth/login-attempts.service';
+import { SessionsService } from '../src/auth/sessions.service';
 import { SECURITY_REDIS } from '../src/rate-limit/security-redis';
 import { JwtRefreshStrategy } from '../src/auth/strategies/jwt-refresh.strategy';
 import { JwtStrategy } from '../src/auth/strategies/jwt.strategy';
@@ -56,18 +57,83 @@ interface FakeUser {
   updatedAt: Date;
 }
 
-// Prisma giả lưu user trong bộ nhớ; UsersService, AuthService và các strategy là bản thật.
+interface FakeSession {
+  id: string;
+  userId: number;
+  tokenHash: string;
+  previousTokenHash: string | null;
+  rotatedAt: Date | null;
+  userAgent: string | null;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  revokedReason: string | null;
+}
+
+// So khớp điều kiện đơn giản mà SessionsService dùng: bằng, null và { gt }
+const matches = (row: FakeSession, where: Record<string, unknown>) =>
+  Object.entries(where).every(([key, expected]) => {
+    const actual = row[key as keyof FakeSession];
+    if (expected && typeof expected === 'object' && 'gt' in expected) {
+      return (actual as Date) > (expected.gt as Date);
+    }
+    return actual === expected;
+  });
+
+// Prisma giả lưu user và phiên trong bộ nhớ; UsersService, AuthService, SessionsService và các strategy là bản thật.
 function createFakePrisma() {
   const users: FakeUser[] = [];
+  const sessions: FakeSession[] = [];
   const pick = (user: FakeUser, select?: Record<string, boolean>) =>
     Object.fromEntries(
       Object.entries(select ?? { id: true, email: true })
         .filter(([, on]) => on)
         .map(([key]) => [key, user[key as keyof FakeUser]]),
     );
-  return {
+  const fake = {
     users,
+    sessions,
+    $transaction: (fn: (tx: unknown) => unknown) => fn(fake),
+    authSession: {
+      create: ({ data }: { data: Partial<FakeSession> }) => {
+        sessions.push({
+          previousTokenHash: null,
+          rotatedAt: null,
+          revokedAt: null,
+          revokedReason: null,
+          ...data,
+        } as FakeSession);
+        return Promise.resolve({ id: data.id });
+      },
+      findUnique: ({ where }: { where: { id: string } }) => {
+        const found = sessions.find((s) => s.id === where.id);
+        return Promise.resolve(found ? { ...found } : null);
+      },
+      updateMany: ({
+        where,
+        data,
+      }: {
+        where: Record<string, unknown>;
+        data: Partial<FakeSession>;
+      }) => {
+        const rows = sessions.filter((s) => matches(s, where));
+        rows.forEach((row) => Object.assign(row, data));
+        return Promise.resolve({ count: rows.length });
+      },
+    },
     user: {
+      update: ({
+        where,
+        data,
+        select,
+      }: {
+        where: { id: number };
+        data: Partial<FakeUser>;
+        select: Record<string, boolean>;
+      }) => {
+        const user = users.find((u) => u.id === where.id)!;
+        Object.assign(user, data);
+        return Promise.resolve(pick(user, select));
+      },
       findUnique: ({
         where,
         select,
@@ -102,6 +168,7 @@ function createFakePrisma() {
       },
     },
   };
+  return fake;
 }
 
 describe('Auth API (e2e, Prisma giả)', () => {
@@ -134,6 +201,7 @@ describe('Auth API (e2e, Prisma giả)', () => {
         JwtStrategy,
         JwtRefreshStrategy,
         LocalAuthGuard,
+        SessionsService,
         // Không Redis: số lần đăng nhập sai đếm trong bộ nhớ
         LoginAttemptsService,
         { provide: SECURITY_REDIS, useValue: null },
@@ -374,6 +442,174 @@ describe('Auth API (e2e, Prisma giả)', () => {
       .post('/auth/refresh')
       .set('Cookie', `refresh_token=${loginRes.body.data.accessToken}`)
       .expect(401);
+  });
+
+  // ----- Phiên theo thiết bị -----
+  const cookiePair = (res: request.Response) =>
+    refreshCookie(res).split(';')[0];
+  const signIn = async (email = 'active@gmail.com') => {
+    const res = await login(email, '123456').expect(200);
+    return {
+      cookie: cookiePair(res),
+      token: res.body.data.accessToken as string,
+      userId: res.body.data.user.id as number,
+    };
+  };
+  const refresh = (cookie: string) =>
+    request(server()).post('/auth/refresh').set('Cookie', cookie);
+  const me = (token: string) =>
+    request(server()).get('/auth/me').set('Authorization', `Bearer ${token}`);
+  const lastSession = () => prisma.sessions.at(-1)!;
+  const setCookies = (res: request.Response) => res.headers['set-cookie'];
+  // Lùi mốc xoay vòng để hết khoảng 10 giây cho nhiều tab
+  const expireGrace = () => {
+    lastSession().rotatedAt = new Date(Date.now() - 11_000);
+  };
+
+  it('login: tạo phiên 30 ngày, chỉ lưu bản băm của refresh token', async () => {
+    const { cookie } = await signIn();
+    const session = lastSession();
+    expect(session.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(session)).not.toContain(cookie.split('=')[1]);
+    const days = (session.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThanOrEqual(30);
+  });
+
+  it('refresh xoay vòng: cookie mới khác cookie cũ và dùng tiếp được', async () => {
+    const first = await signIn();
+    const second = await refresh(first.cookie).expect(200);
+    expect(cookiePair(second)).not.toBe(first.cookie);
+    await refresh(cookiePair(second)).expect(200);
+  });
+
+  it('nhiều tab: token vừa bị thay được cấp access token nhưng KHÔNG đặt cookie mới', async () => {
+    const first = await signIn();
+    const winner = await refresh(first.cookie).expect(200);
+
+    const late = await refresh(first.cookie).expect(200);
+    expect(setCookies(late)).toBeUndefined();
+    await me(late.body.data.accessToken as string).expect(200);
+    await refresh(cookiePair(winner)).expect(200);
+    expect(lastSession().revokedAt).toBeNull();
+  });
+
+  it('dùng lại token cũ sau 10 giây → hủy cả phiên, token mới và access token cũng chết', async () => {
+    const first = await signIn();
+    const second = await refresh(first.cookie).expect(200);
+    expireGrace();
+
+    await refresh(first.cookie).expect(401);
+    expect(lastSession().revokedReason).toBe('TOKEN_REUSE');
+    await refresh(cookiePair(second)).expect(401);
+    await me(first.token).expect(401);
+  });
+
+  it('đăng xuất chỉ hủy phiên hiện tại, có hiệu lực ngay', async () => {
+    const phone = await signIn();
+    const laptop = await signIn();
+
+    await request(server())
+      .post('/auth/logout')
+      .set('Cookie', phone.cookie)
+      .expect(200);
+
+    await me(phone.token).expect(401);
+    await refresh(phone.cookie).expect(401);
+    await me(laptop.token).expect(200);
+    await refresh(laptop.cookie).expect(200);
+  });
+
+  it('đăng xuất được khi access token đã hết hạn (chỉ cần cookie)', async () => {
+    const { cookie, userId } = await signIn();
+    const expired = new JwtService().sign(
+      { sub: userId, role: 'CUSTOMER', sid: lastSession().id, exp: 1 },
+      { secret: ENV.JWT_ACCESS_SECRET },
+    );
+    await me(expired).expect(401);
+
+    await request(server())
+      .post('/auth/logout')
+      .set('Cookie', cookie)
+      .set('Authorization', `Bearer ${expired}`)
+      .expect(200);
+
+    expect(lastSession().revokedReason).toBe('LOGOUT');
+  });
+
+  it('đăng xuất mọi thiết bị: mọi phiên của user bị hủy, user khác không bị', async () => {
+    const phone = await signIn();
+    const laptop = await signIn();
+    const admin = await signIn('admin@gmail.com');
+
+    const res = await request(server())
+      .post('/auth/logout-all')
+      .set('Authorization', `Bearer ${phone.token}`)
+      .expect(200);
+    expect(refreshCookie(res)).toMatch(/^refresh_token=;/);
+
+    await me(phone.token).expect(401);
+    await me(laptop.token).expect(401);
+    await refresh(laptop.cookie).expect(401);
+    await me(admin.token).expect(200);
+  });
+
+  it('logout-all cần access token', async () => {
+    await request(server()).post('/auth/logout-all').expect(401);
+  });
+
+  it('admin khóa rồi mở khóa: phiên cũ không sống lại', async () => {
+    const victim = await signIn();
+    const admin = await signIn('admin@gmail.com');
+    const setActive = (isActive: boolean) =>
+      request(server())
+        .patch(`/users/${victim.userId}/status`)
+        .set('Authorization', `Bearer ${admin.token}`)
+        .send({ isActive })
+        .expect(200);
+
+    await setActive(false);
+    await setActive(true);
+
+    await me(victim.token).expect(401);
+    await refresh(victim.cookie).expect(401);
+  });
+
+  it('đăng nhập lại trên cùng trình duyệt thì phiên cũ bị hủy', async () => {
+    const first = await signIn();
+    const oldSession = lastSession();
+    await request(server())
+      .post('/auth/login')
+      .set('Cookie', first.cookie)
+      .send({ email: 'active@gmail.com', password: '123456' })
+      .expect(200);
+    expect(oldSession.revokedReason).toBe('REPLACED');
+  });
+
+  it('phiên hết hạn tối đa: refresh và access đều 401; gần hết hạn thì cookie không vượt hạn phiên', async () => {
+    const first = await signIn();
+    const soon = new Date(Date.now() + 60_000);
+    lastSession().expiresAt = soon;
+    const res = await refresh(first.cookie).expect(200);
+    const expires = /Expires=([^;]+)/.exec(refreshCookie(res))![1];
+    expect(new Date(expires).getTime()).toBeLessThanOrEqual(soon.getTime());
+
+    lastSession().expiresAt = new Date(Date.now() - 1);
+    await refresh(cookiePair(res)).expect(401);
+    await me(first.token).expect(401);
+  });
+
+  it('token cấp trước bản này (không có sid) bị từ chối', async () => {
+    const jwt = new JwtService();
+    await me(
+      jwt.sign({ sub: 1, role: 'CUSTOMER' }, { secret: ENV.JWT_ACCESS_SECRET }),
+    ).expect(401);
+    const legacy = jwt.sign({ sub: 1 }, { secret: ENV.JWT_REFRESH_SECRET });
+    await refresh(`refresh_token=${legacy}`).expect(401);
+    await request(server())
+      .post('/auth/logout')
+      .set('Cookie', `refresh_token=${legacy}`)
+      .expect(200);
   });
 
   it('POST /auth/logout: xóa cookie refresh', async () => {

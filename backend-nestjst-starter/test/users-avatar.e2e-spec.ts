@@ -17,6 +17,8 @@ import { UsersService } from '../src/users/users.service';
 
 // @nestjs/config chỉ có bản ESM nên Jest không nạp được; spec mock lại. UpdateUserDto được thay bằng class rỗng
 // (hành vi validate thật của DTO này chốt ở update-dto-parity.e2e-spec.ts).
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
+
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../src/users/dto/update-user.dto', () => ({
@@ -54,6 +56,7 @@ describe('PATCH /users/me/avatar (e2e, service giả)', () => {
       controllers: [UsersController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: UsersService, useValue: usersService },
@@ -71,7 +74,7 @@ describe('PATCH /users/me/avatar (e2e, service giả)', () => {
     const jwt = app.get(JwtService);
     for (const role of Object.keys(ids) as RoleName[]) {
       tokens[role] = jwt.sign(
-        { sub: ids[role], role },
+        { sub: ids[role], role, sid: TEST_SESSION_ID },
         { secret: ACCESS_SECRET },
       );
     }

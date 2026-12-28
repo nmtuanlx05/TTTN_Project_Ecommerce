@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { SessionsService } from '../auth/sessions.service';
 import type { MediaService } from '../media/media.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from './users.service';
@@ -53,6 +54,7 @@ describe('UsersService.updateAvatar', () => {
     service = new UsersService(
       prisma as unknown as PrismaService,
       media as unknown as MediaService,
+      {} as unknown as SessionsService,
     );
   });
 
@@ -155,7 +157,9 @@ describe('UsersService.update / updateStatus: chống tự khóa', () => {
   const OTHER = 2;
   const prisma = {
     user: { findUnique: jest.fn(), update: jest.fn() },
+    $transaction: jest.fn(),
   };
+  const sessions = { revokeAllForUser: jest.fn() };
   let service: UsersService;
 
   beforeEach(() => {
@@ -169,9 +173,14 @@ describe('UsersService.update / updateStatus: chống tự khóa', () => {
       ({ where }: { where: { id: number } }) =>
         Promise.resolve({ id: where.id }),
     );
+    // Transaction giả: chạy luôn callback với chính bản giả
+    prisma.$transaction.mockImplementation(
+      (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+    );
     service = new UsersService(
       prisma as unknown as PrismaService,
       {} as unknown as MediaService,
+      sessions as unknown as SessionsService,
     );
   });
 
@@ -235,6 +244,23 @@ describe('UsersService.update / updateStatus: chống tự khóa', () => {
           data: { isActive: false },
         }),
       );
+    });
+
+    it('khóa tài khoản thì hủy mọi phiên trong cùng transaction', async () => {
+      await service.updateStatus(OTHER, { isActive: false }, ME);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(sessions.revokeAllForUser).toHaveBeenCalledWith(
+        OTHER,
+        'USER_LOCKED',
+        prisma,
+      );
+    });
+
+    it('mở khóa không đụng tới phiên', async () => {
+      await service.updateStatus(OTHER, { isActive: true }, ME);
+
+      expect(sessions.revokeAllForUser).not.toHaveBeenCalled();
     });
 
     it('ADMIN gửi isActive=true cho chính mình: được phép', async () => {

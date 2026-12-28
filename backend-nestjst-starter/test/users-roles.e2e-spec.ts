@@ -17,6 +17,8 @@ import { UsersController } from '../src/users/users.controller';
 import { UsersService } from '../src/users/users.service';
 
 // @nestjs/config chỉ có bản ESM nên Jest không nạp được; spec mock lại. Prisma cũng mock vì dùng service giả.
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
+
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 
@@ -59,6 +61,7 @@ describe('Users API: phân quyền (e2e, service giả)', () => {
       controllers: [UsersController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         // Giống AppModule: JwtAuthGuard bật toàn cục
         { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -77,7 +80,7 @@ describe('Users API: phân quyền (e2e, service giả)', () => {
     const jwt = moduleRef.get(JwtService);
     for (const role of Object.keys(ids) as RoleName[]) {
       tokens[role] = jwt.sign(
-        { sub: ids[role], role },
+        { sub: ids[role], role, sid: TEST_SESSION_ID },
         { secret: ACCESS_SECRET },
       );
     }
