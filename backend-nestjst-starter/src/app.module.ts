@@ -26,6 +26,8 @@ import { MediaSchedulerModule } from './media/media-scheduler.module';
 import { ENV_FILE } from './config/env-file';
 import { validateEnv } from './config/env.validation';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { AppThrottlerGuard } from './rate-limit/app-throttler.guard';
+import { RateLimitModule } from './rate-limit/rate-limit.module';
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     // Một nơi duy nhất nạp bộ lập lịch cho mọi tác vụ định kỳ (thanh toán hết hạn, dọn ảnh)
     ScheduleModule.forRoot(),
     PrismaModule,
+    // Rate limit theo IP + kết nối Redis cho khóa đăng nhập
+    RateLimitModule,
     // Hàng đợi (Redis bắt buộc). Worker xử lý job chạy chung tiến trình, tắt bằng QUEUE_WORKER_ENABLED=false.
     QueueModule,
     UsersModule,
@@ -65,6 +69,11 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
   controllers: [AppController],
   providers: [
     AppService,
+    // Thứ tự quan trọng: chặn quá tải TRƯỚC khi xác thực token (guard toàn cục chạy theo thứ tự khai báo)
+    {
+      provide: 'APP_GUARD',
+      useClass: AppThrottlerGuard,
+    },
     {
       provide: 'APP_GUARD',
       useClass: JwtAuthGuard,

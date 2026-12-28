@@ -20,6 +20,12 @@ import { Public } from './decorators/public.decorator';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiErrors } from '../swagger/api-envelope.decorator';
 import { LoginDocs, LogoutDocs, RefreshDocs } from '../swagger/flows/auth.docs';
+import {
+  LOGIN_RATE_LIMIT,
+  REFRESH_RATE_LIMIT,
+  REGISTER_RATE_LIMIT,
+} from '../rate-limit/rate-limit.constants';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
 
 // Tùy chọn cookie dùng chung cho set và clear (clear phải trùng path/sameSite thì trình duyệt mới xóa)
 function baseCookieOptions(): CookieOptions {
@@ -46,6 +52,7 @@ export class AuthController {
   // Chỉ trả user, không tự đăng nhập
   @Public()
   @Post('register')
+  @RateLimit('register', REGISTER_RATE_LIMIT)
   @ApiErrors(409)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -53,6 +60,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @RateLimit('login', LOGIN_RATE_LIMIT)
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)
   @LoginDocs() // body do guard đọc nên phải khai trong tài liệu
@@ -67,6 +75,7 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @RateLimit('refresh', REFRESH_RATE_LIMIT)
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtRefreshGuard)
   @RefreshDocs()

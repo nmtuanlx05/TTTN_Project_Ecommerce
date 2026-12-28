@@ -22,6 +22,8 @@ interface ErrorResult {
   errors?: FieldError[];
   // Mã lỗi máy đọc được (vd VOUCHER_EXPIRED); chỉ có ở các lỗi mới được đặt code
   code?: string;
+  // Chỉ có ở lỗi 429: số giây phải chờ trước khi thử lại
+  retryAfterSeconds?: number;
 }
 
 const INTERNAL_ERROR_MESSAGE = 'Lỗi hệ thống, vui lòng thử lại sau';
@@ -67,12 +69,15 @@ function mapHttpException(exception: HttpException): ErrorResult {
     return { statusCode, message: body };
   }
 
-  const { message, errors, code } = body as {
+  const { message, errors, code, retryAfterSeconds } = body as {
     message?: string | string[];
     errors?: FieldError[];
     code?: unknown;
+    retryAfterSeconds?: unknown;
   };
   const errorCode = typeof code === 'string' ? { code } : {};
+  const retry =
+    typeof retryAfterSeconds === 'number' ? { retryAfterSeconds } : {};
 
   // Lỗi validate (do exceptionFactory của ValidationPipe tạo ra) hoặc lỗi có code kèm danh sách lỗi theo dòng
   if (Array.isArray(errors)) {
@@ -90,6 +95,7 @@ function mapHttpException(exception: HttpException): ErrorResult {
       ? message.join('; ')
       : (message ?? exception.message),
     ...errorCode,
+    ...retry,
   };
 }
 
@@ -126,6 +132,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: result.message,
       ...(result.code && { code: result.code }),
       ...(result.errors && { errors: result.errors }),
+      ...(result.retryAfterSeconds !== undefined && {
+        retryAfterSeconds: result.retryAfterSeconds,
+      }),
     });
   }
 }

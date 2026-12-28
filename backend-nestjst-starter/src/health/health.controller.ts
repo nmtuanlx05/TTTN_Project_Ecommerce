@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { HealthService } from './health.service';
 
@@ -7,6 +8,7 @@ import { HealthService } from './health.service';
 // Lưu ý: Docker Compose chỉ ĐÁNH DẤU container healthy/unhealthy, không tự khởi động lại container unhealthy;
 // việc khởi động lại do chính sách restart hoặc công cụ điều phối khác quyết định.
 @Public()
+@SkipThrottle() // Docker và script deploy hỏi liên tục
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

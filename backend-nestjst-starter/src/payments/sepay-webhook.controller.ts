@@ -13,10 +13,12 @@ import { PaymentConfigService } from './payment-config.service';
 import { PaymentsService } from './payments.service';
 import { isValidApiKeyHeader, parseSepayWebhook } from './sepay.adapter';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
-// Webhook SePay: công khai (không JWT) nhưng xác thực bằng khóa API. Không có rate limit theo IP ở app này,
-// nên các lần SePay gửi lại không bị chặn. Không log khóa, số tài khoản hay nội dung payload.
+// Webhook SePay: công khai (không JWT) nhưng xác thực bằng khóa API. MIỄN rate limit (@SkipThrottle)
+// để các lần SePay gửi lại không bị chặn. Không log khóa, số tài khoản hay nội dung payload.
 @ApiTags('Payments')
+@SkipThrottle()
 @Controller('payments/webhook')
 export class SepayWebhookController {
   private readonly logger = new Logger(SepayWebhookController.name);
