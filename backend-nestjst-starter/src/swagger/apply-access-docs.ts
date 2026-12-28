@@ -8,6 +8,7 @@ import type {
   SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { REFRESH_COOKIE_NAME } from '../auth/auth.constants';
+import { RATE_LIMIT_BUCKET } from '../rate-limit/rate-limit.decorator';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { envelopeSchema, errorResponse, ErrorStatus } from './envelope';
@@ -15,7 +16,7 @@ import { REFRESH_COOKIE_SECURITY } from './swagger.config';
 
 // Hậu xử lý tài liệu từ metadata THẬT của route, để không phải chép tay ở từng endpoint (và không lệch với code):
 //  - ghi quyền truy cập vào mô tả;
-//  - gắn 401 (cần đăng nhập), 403 (giới hạn role), 400 (có body hoặc tham số);
+//  - gắn 401 (cần đăng nhập), 403 (giới hạn role), 400 (có body hoặc tham số), 429 (đường dẫn giới hạn chặt);
 //  - bọc { success, data } cho phản hồi 2xx chưa khai bằng ApiEnvelope/ApiPaginatedEnvelope;
 //  - tham số query có giá trị mặc định thì không bắt buộc.
 
@@ -26,6 +27,8 @@ interface RouteAccess {
   isPublic: boolean;
   roles: string[];
   successStatus: number;
+  // Có mức rate limit riêng, chặt hơn mức chung (@RateLimit)
+  strictRateLimit: boolean;
 }
 
 // `container` là phần nội bộ của Nest (SwaggerScanner cũng đọc nó). Dùng thay app.get() vì app dựng ở chế độ
@@ -70,6 +73,8 @@ export function collectRouteAccess(
         routes.set(`${metatype.name}_${name}`, {
           isPublic: read<boolean>(IS_PUBLIC_KEY, fn, metatype) === true,
           roles: read<string[]>(ROLES_KEY, fn, metatype) ?? [],
+          strictRateLimit:
+            read<string>(RATE_LIMIT_BUCKET, fn, metatype) !== undefined,
           successStatus:
             (Reflect.getMetadata(HTTP_CODE_METADATA, fn) as
               | number
@@ -103,14 +108,15 @@ function describeAccess(
   return '**Quyền:** mọi tài khoản đã đăng nhập.';
 }
 
-function errorStatuses(
+export function errorStatuses(
   operation: OperationObject,
-  { isPublic, roles }: RouteAccess,
+  { isPublic, roles, strictRateLimit }: RouteAccess,
 ): ErrorStatus[] {
   const statuses: ErrorStatus[] = [];
   if (operation.requestBody || operation.parameters?.length) statuses.push(400);
   if (!isPublic) statuses.push(401);
   if (!isPublic && roles.length > 0) statuses.push(403);
+  if (strictRateLimit) statuses.push(429);
   return statuses;
 }
 
