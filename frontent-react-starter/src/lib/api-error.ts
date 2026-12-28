@@ -68,3 +68,11 @@ export class ApiError extends Error {
     return new ApiError(response.status, message, errors, code)
   }
 }
+
+/**
+ * `true` nếu máy chủ TỪ CHỐI phiên đăng nhập khi làm mới token (401/403) nên phải đăng xuất. Mọi lỗi khác
+ * (429 gọi quá nhanh, 5xx, mất mạng) không nói gì về phiên: giữ phiên để người dùng thử lại.
+ */
+export function isSessionRejected(statusCode: number): boolean {
+  return statusCode === 401 || statusCode === 403
+}
