@@ -62,7 +62,7 @@ src/
 │                 và khôi phục vị trí khi Back/F5 của storefront)
 ├─ lib/           hạ tầng: api-client ✓, api-error ✓, query-client ✓, format ✓, ymd ✓ (ngày YYYY-MM-DD thuần chuỗi: `formatYmd`, `addDaysYmd`, không dùng Date), utils ✓, date-range ✓, category-tree-options ✓ (danh mục phẳng → danh sách theo cây, thuần túy),
 │                 form-errors ✓, password-rules ✓ (nguồn duy nhất độ dài mật khẩu), vn-phone ✓, display-name ✓ (tên hiển thị của tài khoản),
-│                 image-rules ✓ (giới hạn và kiểm tra file ảnh theo kind), upload-image ✓ (POST /uploads/<kind>, trả `UploadedImage` có `assetId`), upload-errors ✓ (mã lỗi upload → câu tiếng Việt, thuần túy),
+│                 retry-wait ✓ (đếm ngược sau lỗi 429, thuần túy, có test), image-rules ✓ (giới hạn và kiểm tra file ảnh theo kind), upload-image ✓ (POST /uploads/<kind>, trả `UploadedImage` có `assetId`), upload-errors ✓ (mã lỗi upload → câu tiếng Việt, thuần túy),
 │                 img-url ✓ (dựng URL ảnh Cloudinary theo mức rộng cố định 160/320/640/960/1280, preset `srcset`/`sizes`; thuần túy, có test),
 │                 pan-zoom ✓ (toán thu phóng và kéo ảnh, thuần túy), store-info ✓ (nội dung cửa hàng: tên, khẩu hiệu, liên hệ — MỘT file duy nhất),
 │                 category-tree ✓ (danh mục phẳng → cây, tra slug, chuỗi cha; thuần túy),

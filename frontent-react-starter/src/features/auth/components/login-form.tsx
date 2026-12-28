@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useLocation } from "react-router-dom"
 import { PasswordInput } from "@/components/shared/password-input"
 import { Alert } from "@/components/ui/alert"
@@ -9,10 +9,12 @@ import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import type { ApiError } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
+import { formatWait } from "@/lib/retry-wait"
 import { useAuthStore } from "../auth-store"
 import { SESSION_EXPIRED_MESSAGE } from "../constants"
 import { useLogin } from "../queries"
 import { loginSchema, type LoginFormValues } from "../schemas"
+import { useRetryCooldown } from "../use-retry-cooldown"
 
 const LOGIN_FIELDS = ["email", "password"] as const
 
@@ -44,6 +46,7 @@ function LoginForm() {
   const sessionExpired = useSessionExpiredNotice()
   const { mutate, isPending } = useLogin()
   const [formError, setFormError] = useState<string | null>(null)
+  const [limitMessage, setLimitMessage] = useState<string | null>(null)
   // Trang đăng ký chuyển sang đây kèm email vừa đăng ký (chỉ email, không có mật khẩu).
   const state = useLocation().state as { email?: unknown } | null
   const initialEmail = typeof state?.email === "string" ? state.email : ""
@@ -53,21 +56,30 @@ function LoginForm() {
     setError,
     setFocus,
     resetField,
+    control,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: initialEmail, password: "" },
   })
 
+  const email = useWatch({ control, name: "email" })
+  const cooldown = useRetryCooldown(email)
+
   useEffect(() => {
     if (initialEmail) setFocus("password")
   }, [initialEmail, setFocus])
 
   const onSubmit = (values: LoginFormValues) => {
-    if (isPending) return
+    if (isPending || cooldown.waitSeconds > 0) return
     setFormError(null)
     mutate(values, {
       onError: (error) => {
+        // Bị chặn tạm: thông báo đi cùng đếm ngược, hết giờ thì tự ẩn
+        if (cooldown.start(error, values.email)) {
+          setLimitMessage(error.message)
+          return
+        }
         const general = applyServerErrors(error, setError, LOGIN_FIELDS)
         const message = statusMessage(error) ?? general
         if (message) setFormError(message)
@@ -82,9 +94,9 @@ function LoginForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-stack">
-      {formError ? (
+      {formError || cooldown.waitSeconds > 0 ? (
         <Alert variant="danger" title="Không đăng nhập được">
-          {formError}
+          {cooldown.waitSeconds > 0 ? limitMessage : formError}
         </Alert>
       ) : sessionExpired ? (
         <Alert variant="warning" title="Bạn đã bị đăng xuất">
@@ -107,8 +119,8 @@ function LoginForm() {
         <PasswordInput autoComplete="current-password" {...register("password")} />
       </Field>
 
-      <Button type="submit" loading={isPending} className="w-full">
-        Đăng nhập
+      <Button type="submit" loading={isPending} disabled={cooldown.waitSeconds > 0} className="w-full">
+        {cooldown.waitSeconds > 0 ? `Thử lại sau ${formatWait(cooldown.waitSeconds)}` : "Đăng nhập"}
       </Button>
     </form>
   )

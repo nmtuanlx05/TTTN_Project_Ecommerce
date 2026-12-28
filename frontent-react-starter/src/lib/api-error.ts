@@ -17,12 +17,22 @@ export class ApiError extends Error {
   /** Mã lỗi máy đọc được (VD `VOUCHER_EXPIRED`); chỉ có ở lỗi mới của module đơn hàng/địa chỉ, lỗi cũ thì `undefined`. */
   readonly code?: string
 
-  constructor(statusCode: number, message: string, errors: FieldError[] = [], code?: string) {
+  /** Chỉ có ở lỗi 429: số giây phải chờ trước khi thử lại. */
+  readonly retryAfterSeconds?: number
+
+  constructor(
+    statusCode: number,
+    message: string,
+    errors: FieldError[] = [],
+    code?: string,
+    retryAfterSeconds?: number,
+  ) {
     super(message)
     this.name = "ApiError"
     this.statusCode = statusCode
     this.errors = errors
     this.code = code
+    this.retryAfterSeconds = retryAfterSeconds
   }
 
   /** `{ email: "Email không đúng định dạng" }` — lấy lỗi đầu tiên của mỗi trường. */
@@ -55,7 +65,9 @@ export class ApiError extends Error {
       )
     }
 
-    const body = response.data as { message?: unknown; errors?: unknown; code?: unknown } | undefined
+    const body = response.data as
+      | { message?: unknown; errors?: unknown; code?: unknown; retryAfterSeconds?: unknown }
+      | undefined
     const message =
       typeof body?.message === "string" && body.message ? body.message : "Có lỗi xảy ra, vui lòng thử lại."
     const errors = Array.isArray(body?.errors)
@@ -65,7 +77,8 @@ export class ApiError extends Error {
       : []
 
     const code = typeof body?.code === "string" ? body.code : undefined
-    return new ApiError(response.status, message, errors, code)
+    const retry = typeof body?.retryAfterSeconds === "number" ? body.retryAfterSeconds : undefined
+    return new ApiError(response.status, message, errors, code, retry)
   }
 }
 
