@@ -9,6 +9,7 @@ import { QueueWorkerModule } from './queue/queue-worker.module';
 import { parseWorkerEnabled } from './queue/queue.config';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { SessionsSchedulerModule } from './auth/sessions-scheduler.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
 import { InventoryModule } from './inventory/inventory.module';
@@ -59,6 +60,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module';
     PaymentsModule,
     PaymentsSchedulerModule,
     MediaSchedulerModule,
+    SessionsSchedulerModule,
     HealthModule,
     // Phần tử mảng được tính theo thứ tự, nên dòng này chạy SAU ConfigModule.forRoot() ở đầu mảng
     // (forRoot đã nạp file .env vào process.env). Điều kiện là tĩnh: quyết định lúc nạp file, không đổi khi chạy.
