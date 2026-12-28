@@ -7,8 +7,8 @@ File này cung cấp hướng dẫn cho Claude Code (claude.ai/code) khi làm vi
 Đây là một NestJS starter cho backend e-commerce thời trang. Cây thư mục `src/` hiện tại chỉ là
 scaffold mặc định của Nest (`AppModule`/`AppController`/`AppService` trả về "Hello World") — các module
 nghiệp vụ chưa được xây dựng. Đã có `docker-compose.yml` (service MySQL 8), `.env.development`/`.env.production` và `prisma.config.ts`
-(Prisma 7: URL kết nối khai báo ở đây, không nằm trong schema). `prisma/schema.prisma` (15 model) đã khớp
-`docs/05` và `docs/06`; migration `init_ecommerce`, `add_user_avatar_url`, `add_stock_movements`, `add_product_images_color_hex`, `add_order_checkout`, `remove_packing_order_status`, `add_wishlist_items`, `add_payment_review`, `add_media_assets` và `drop_media_assets_source_url` đã có trong `prisma/migrations`. Thư mục `docs/` (tiếng Việt) là spec đã được chốt để
+(Prisma 7: URL kết nối khai báo ở đây, không nằm trong schema). `prisma/schema.prisma` (16 model) đã khớp
+`docs/05` và `docs/06`; migration `init_ecommerce`, `add_user_avatar_url`, `add_stock_movements`, `add_product_images_color_hex`, `add_order_checkout`, `remove_packing_order_status`, `add_wishlist_items`, `add_payment_review`, `add_media_assets`, `drop_media_assets_source_url` và `add_auth_sessions` đã có trong `prisma/migrations`. Thư mục `docs/` (tiếng Việt) là spec đã được chốt để
 xây dựng dựa trên đó; coi nó là nguồn thông tin chính khi triển khai tính năng, không phải code `src/`
 hiện tại. Nếu `docs/05` lệch với `prisma/schema.prisma` thì schema là bản chuẩn.
 
@@ -54,7 +54,7 @@ website e-commerce thời trang gồm khu vực mua sắm cho khách và khu v�
 - `03-yeu-cau-nghiep-vu.md` — yêu cầu nghiệp vụ, mã hóa `BR-U-*` (user), `BR-A-*` (admin),
   `BR-S-*` (staff), mỗi mục gắn nhãn MVP hoặc V2
 - `04-yeu-cau-he-thong.md` — yêu cầu chức năng (`FR-*`) và phi chức năng (`NFR-*`)
-- `05-data-models.md` — mô tả schema Prisma (14 model, khớp `prisma/schema.prisma`) và quy tắc tồn kho, voucher
+- `05-data-models.md` — mô tả schema Prisma (16 model, khớp `prisma/schema.prisma`) và quy tắc tồn kho, voucher
 - `06-thiet-ke-database.md` — các vấn đề riêng của MySQL: đặt tên bảng (`@@map` sang snake_case),
   index, và các ràng buộc CHECK mà Prisma không hỗ trợ trực tiếp (thêm bằng cách sửa tay migration
   tạo từ `prisma migrate dev --create-only`)
@@ -186,8 +186,8 @@ Quyết định nghiệp vụ quan trọng (không tự ý thay đổi):
 - Voucher: mỗi đơn tối đa một mã, giảm trên `subtotal`, hủy đơn thì hoàn lượt (`usedCount - 1`).
 - Tiền là VND, kiểu Int.
 
-Phạm vi MVP: 14 model (User, Category, Product, ProductVariant, ProductImage, Cart, CartItem,
-Order, OrderItem, OrderStatusHistory, PaymentTransaction, Voucher, StockMovement).
+Phạm vi MVP: 16 model (User, Category, Product, ProductVariant, ProductImage, Cart, CartItem,
+Order, OrderItem, OrderStatusHistory, PaymentTransaction, Voucher, StockMovement, WishlistItem, MediaAsset, AuthSession).
 Để V2: Address, Review, Supplier, AuditLog.
 
 ## Tài liệu dự án (đọc khi cần)
@@ -340,7 +340,22 @@ Code ở `src/auth/`; chi tiết endpoint ở `docs/api/auth.md`. Passport: `Loc
 
 - **Access token**: JWT 15 phút, header `Authorization: Bearer`, payload `{ sub: userId, role }`, secret `JWT_ACCESS_SECRET`.
 - **Refresh token**: JWT 7 ngày trong cookie `refresh_token` (`httpOnly`, `sameSite=lax`, `secure` chỉ ở production,
-  `path=/auth`), stateless, xoay vòng mỗi lần `POST /auth/refresh`, secret riêng `JWT_REFRESH_SECRET`.
+  `path=/auth`), xoay vòng mỗi lần `POST /auth/refresh`, secret riêng `JWT_REFRESH_SECRET`.
+- **Phiên theo thiết bị** (bảng `auth_sessions`, `src/auth/sessions.service.ts` là nơi DUY NHẤT đọc/ghi): cả hai token mang `sid`,
+  `JwtStrategy` kiểm phiên mỗi request nên thu hồi có hiệu lực ngay. Tối đa 30 ngày, chỉ lưu SHA-256 của refresh token. Token cũ
+  bị dùng lại → hủy phiên, trừ token vừa bị thay ≤ 10 giây (nhiều tab: chỉ trả access token, không đặt cookie). Xoay vòng bằng
+  `updateMany` có điều kiện theo bản băm cũ. `POST /auth/logout` hủy phiên hiện tại, không cần access token. Admin khóa user →
+  `revokeAllForUser` trong cùng transaction; **quên/đặt lại mật khẩu sau này cũng phải gọi hàm này**. KHÔNG có "đăng xuất mọi
+  thiết bị" (đã quyết định bỏ, đừng thêm lại).
+- **Rate limit** (`src/rate-limit/`): 300/phút mỗi IP cộng dồn; login 10/phút, register 10/giờ, refresh 30/phút; `/health*` và
+  webhook SePay miễn (`@SkipThrottle`). Đường dẫn mới cần mức riêng dùng `@RateLimit(bucket, mức)`, không dùng `@Throttle` trần
+  (sẽ đếm chung bộ đếm mặc định). `AppThrottlerGuard` đăng ký TRƯỚC `JwtAuthGuard`.
+- **Khóa đăng nhập** (`src/auth/login-attempts.service.ts`): sai 5 lần/15 phút theo email + IP → khóa 15 phút; không giới hạn theo
+  riêng email; không đụng `isActive`. Redis lỗi → cả hai đếm trong bộ nhớ. Lỗi 429 có `code` (`RATE_LIMITED`/`LOGIN_LOCKED`) và
+  `retryAfterSeconds`. Test nạp `AppModule` có thể `overrideProvider(SECURITY_REDIS).useValue(null)`.
+- **Test cần "đã đăng nhập"**: e2e dùng `test/shims/fake-sessions.ts` (`fakeSessionsProvider`, token có `sid: TEST_SESSION_ID`);
+  `test/db` dùng `createUser` (tạo kèm phiên) và `tokenFor`. `ioredis`: bản giả cho thư viện throttler phải kế thừa
+  `Redis.prototype`, nếu không thư viện mở kết nối thật.
 - **File env theo `NODE_ENV`** (`src/config/env-file.ts`, dùng chung cho Nest, `prisma.config.ts`, `prisma/seed.ts`): không đặt
   hoặc `development` → `.env.development`; `production` → `.env.production`. Không còn dùng `.env`. Biến có sẵn trong
   `process.env` được ưu tiên hơn file. `npm run start:prod`, `db:migrate:prod`, `db:seed:prod` đã đặt `NODE_ENV=production`;
@@ -400,7 +415,7 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   - Lint kiểm tra bằng `npx eslint "{src,apps,libs,test}/**/*.ts"` (không `--fix`). `npm run lint` có `--fix` nên tự sửa
     file; nếu chạy thì xem lại `git status` và `git diff` sau đó.
   - `npm run build` và `npm test`; e2e chỉ chạy cho module đang sửa (có logic tiền/tồn kho).
-  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 23 suite. Mọi lỗi lint/test
+  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 24 suite. Mọi lỗi lint/test
     phát sinh đều do thay đổi hiện tại.
 
 ## Việc tồn đọng
@@ -412,8 +427,6 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   cả hai phải bằng 0. Nếu khác 0: dừng, chuyển dữ liệu riêng (đơn `PACKING` → `CONFIRMED`, xử lý lịch sử để không sinh bước `CONFIRMED → CONFIRMED`) rồi mới deploy. Sao lưu mới trước khi áp (bỏ giá trị giữa enum làm MySQL dựng lại bảng).
 - **In phiếu giao hàng (BR-S-14)** chưa triển khai (V2).
 
-- **Chưa thu hồi được refresh token**: stateless nên logout chỉ xóa cookie; token bị lộ dùng được tới khi hết 7 ngày
-  (chỉ chặn được bằng cách khóa user hoặc đổi `JWT_REFRESH_SECRET`). Cân nhắc lưu hash refresh token / `tokenVersion` ở V2.
 - **Đặt đơn trên MySQL thật** (`test/db/`, job CI `integration`). **Đã kiểm chứng bằng chạy thật:** cả 10 migration chạy từ DB trống bằng `migrate deploy` (đúng 20 CHECK viết tay, không drift giữa
   migration và `schema.prisma`); chống bán vượt tồn và không deadlock khi 20-25 khách đặt đồng thời qua HTTP trên `AppModule` thật (đúng số đơn thành công, `reserved` khớp, giỏ của đơn bị từ chối không đổi,
   không có 500/`SYSTEM_BUSY`; có cả ca hai giỏ thứ tự dòng ngược nhau); lượt voucher cuối (đúng K đơn, `usedCount` không vượt `usageLimit`, voucher không giới hạn đếm đủ, đơn bị từ chối hết lượt không giữ chỗ tồn);
@@ -425,6 +438,6 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   vẫn có thể có cả hai). Test `constraints.db-spec.ts` ghi nhận đúng hành vi đã đo. Cần xử lý triệt để (ví dụ đổi collation cột bằng migration mới) thì đó là quyết định riêng, chưa làm.
 - **Thanh toán VietQR chưa kiểm chứng thật**: khóa dòng/đua (xác nhận ↔ hết hạn, hai webhook cùng id) chỉ được bảo vệ bằng thiết kế và test Prisma giả; chưa thử với MySQL thật, webhook SePay thật, hay quét QR bằng app ngân hàng (xem danh sách ở `docs/api/payments.md`). Bảng BIN ngân hàng chỉ MB (970422) đã kiểm chứng.
 - **Chưa có**: hoàn tiền tự động và luồng "Staff tạo yêu cầu hủy, Admin duyệt" cho đơn đã thanh toán, cổng VNPay, hoàn hàng `RETURNED`, giới hạn voucher theo khách, guest checkout, email cho các trạng thái đơn sau (xác nhận, giao, hủy), outbox/`email_logs` cho mail.
-- **Chưa giới hạn số lần đăng nhập sai** (chưa có rate limit/lockout) cho `/auth/login`.
-- **Số test hiện tại**: 1207 unit (66 suite), 649 e2e (23 suite e2e), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
-  `checkout-voucher`, `checkout-idempotency`, `transaction-isolation` đã chạy thật và qua (hai file checkout còn khẳng định đúng một job thư xác nhận mỗi đơn); `payment-confirm` (Admin xác nhận đồng thời, đúng một job thư thanh toán) mới thêm, chưa chạy thật; `constraints` có phát hiện `đ` ≠ `d` ở trên, đã tách thành ca hoa/thường, ca khác dấu và ca ghi nhận hành vi (xem số lượng và kết quả bằng `npm run test:db`).
+- **Bảo mật còn thiếu**: quên/đặt lại mật khẩu, đổi mật khẩu, xác minh email, giới hạn dò mật khẩu từ nhiều IP, xem/hủy từng thiết bị; rate limit chưa kiểm qua Caddy trên server thật.
+- **Số test hiện tại**: 1219 unit (69 suite), 669 e2e (24 suite), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
+  `checkout-voucher`, `checkout-idempotency`, `transaction-isolation` đã chạy thật và qua (hai file checkout còn khẳng định đúng một job thư xác nhận mỗi đơn); `payment-confirm` (Admin xác nhận đồng thời, đúng một job thư thanh toán) và `auth-sessions` (xoay vòng, thu hồi phiên) đã chạy thật và qua (cả bộ 93 test, 9 suite); `constraints` có phát hiện `đ` ≠ `d` ở trên, đã tách thành ca hoa/thường, ca khác dấu và ca ghi nhận hành vi (xem số lượng và kết quả bằng `npm run test:db`).

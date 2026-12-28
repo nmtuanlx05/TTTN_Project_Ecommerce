@@ -1,6 +1,6 @@
 # Data Models
 
-Schema chốt cho MVP gồm 15 model (10 model gốc cộng `ProductImage`, `OrderStatusHistory`, `PaymentTransaction`, `WishlistItem`, `MediaAsset` thêm sau) và 9 enum, viết bằng Prisma. Bốn quyết định lớn: tách `ProductVariant` khỏi `Product`; giữ hàng bằng `reserved`; `OrderItem` lưu snapshot; voucher giảm trên `subtotal` và số tiền giảm được lưu vào `Order.discountAmount`. Staff nhập kho bằng cách cộng trực tiếp vào `ProductVariant.stock`; mỗi lần đổi `stock` ghi một dòng `StockMovement`.
+Schema chốt cho MVP gồm 16 model (10 model gốc cộng `ProductImage`, `OrderStatusHistory`, `PaymentTransaction`, `WishlistItem`, `MediaAsset`, `AuthSession` thêm sau) và 9 enum, viết bằng Prisma. Bốn quyết định lớn: tách `ProductVariant` khỏi `Product`; giữ hàng bằng `reserved`; `OrderItem` lưu snapshot; voucher giảm trên `subtotal` và số tiền giảm được lưu vào `Order.discountAmount`. Staff nhập kho bằng cách cộng trực tiếp vào `ProductVariant.stock`; mỗi lần đổi `stock` ghi một dòng `StockMovement`.
 
 > Các khối schema dưới đây khớp với `prisma/schema.prisma`. Nếu hai bên lệch nhau, `prisma/schema.prisma` là bản chuẩn.
 
@@ -29,6 +29,7 @@ Schema chốt cho MVP gồm 15 model (10 model gốc cộng `ProductImage`, `Ord
 - `Product` → `ProductImage`: sản phẩm có nhiều ảnh (tối đa 6) theo thứ tự `sortOrder`. Ảnh gắn theo sản phẩm, không gắn theo màu.
 - `User` → `Cart` → `CartItem` → `ProductVariant`: mỗi khách một giỏ.
 - `User` → `WishlistItem` ← `Product`: sản phẩm yêu thích, duy nhất theo (`userId`, `productId`), theo sản phẩm chứ không theo biến thể. Hai khóa ngoại `onDelete: Cascade` (dòng này vô nghĩa nếu thiếu user hoặc sản phẩm; `User` và `Product` vẫn không bị xóa cứng).
+- `User` → `AuthSession`: mỗi lần đăng nhập trên một thiết bị.
 - `User` → `Order` → `OrderItem` → `ProductVariant`: `Order.userId` để trống với guest checkout.
 - `Order` có hai quan hệ tới `User`: `userId` (quan hệ `"OrderCustomer"`, khách đặt đơn) và `handledById` (quan hệ `"OrderHandler"`, người phụ trách (Staff hoặc Admin), gán khi xác nhận đơn, để trống khi chưa xác nhận). Phía `User` là `orders` và `handledOrders`.
 - `Voucher` → `Order`: `Order.voucherId` để trống khi đơn không dùng mã.
@@ -92,6 +93,34 @@ model User {
   @@map("users")
 }
 ```
+
+### Phiên đăng nhập (AuthSession)
+
+```prisma
+// Một lần đăng nhập trên một thiết bị. Refresh token và access token đều mang id phiên, nên thu hồi phiên là
+// mọi token của phiên mất hiệu lực ngay. Chỉ lưu BẢN BĂM (SHA-256) của refresh token, không lưu token.
+model AuthSession {
+  id                String    @id @db.Char(36) // UUID, nằm trong token (claim sid)
+  userId            Int
+  user              User      @relation(fields: [userId], references: [id])
+  tokenHash         String    @db.Char(64) // refresh token đang hợp lệ
+  previousTokenHash String?   @db.Char(64) // token vừa bị thay: còn dùng được vài giây (nhiều tab refresh cùng lúc)
+  rotatedAt         DateTime? // lúc thay token gần nhất
+  userAgent         String?   @db.VarChar(255)
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
+  expiresAt         DateTime // hạn TỐI ĐA của phiên (tạo + 30 ngày), không gia hạn
+  revokedAt         DateTime? // có giá trị = phiên đã bị hủy
+  revokedReason     String?   @db.VarChar(30) // LOGOUT, TOKEN_REUSE, USER_LOCKED, REPLACED
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@map("auth_sessions")
+}
+```
+
+Quy tắc xoay vòng và thu hồi: `docs/api/auth.md`. Không dùng cho nghiệp vụ; dòng cũ được xóa hẳn định kỳ.
 
 ### Sản phẩm
 

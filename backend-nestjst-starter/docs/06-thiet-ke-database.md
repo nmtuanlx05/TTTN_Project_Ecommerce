@@ -12,6 +12,7 @@ Database gồm 14 bảng với các quan hệ khóa ngoại ở mục 1, dành c
 | Product → ProductImage | 1-N | `productId` | Có |
 | User → WishlistItem | 1-N | `userId` | Có (cascade) |
 | Product → WishlistItem | 1-N | `productId` | Có (cascade) |
+| User → AuthSession | 1-N | `userId` | Có |
 | User → Cart | 1-1 | `userId` (unique) | Có |
 | Cart → CartItem | 1-N | `cartId` | Có |
 | ProductVariant → CartItem | 1-N | `variantId` | Có |
@@ -33,6 +34,7 @@ Quan hệ nhiều-nhiều giữa Order và ProductVariant được tách thành 
 | Bảng | Unique | Index khai báo bằng `@@index` |
 | --- | --- | --- |
 | User | `email` | — |
+| AuthSession | — (khóa chính là UUID) | (`userId`, `revokedAt`), `expiresAt`, `revokedAt` |
 | Category | `slug` | — |
 | Product | `slug` | (`categoryId`, `isActive`) |
 | ProductVariant | `sku`; (`productId`, `size`, `color`) | — |

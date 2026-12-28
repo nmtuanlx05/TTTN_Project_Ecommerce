@@ -9,6 +9,8 @@ Tài liệu cho người mới. Hiện mới có **nền móng**: Redis, hàng �
 - **Worker**: bộ phận nhặt job ra xử lý. Hiện chạy **chung tiến trình** với app (`npm run dev`).
 - **Redis**: nơi lưu hàng đợi. BullMQ là thư viện dùng Redis để làm hàng đợi.
 - Redis là **bắt buộc**: thiếu Redis thì app không khởi động (thà dừng rõ ràng còn hơn chạy mà âm thầm mất job).
+- Redis cũng lưu số đếm rate limit và khóa đăng nhập (khóa `<QUEUE_PREFIX>:sec:*`, tự hết hạn). Redis mất **khi app đang chạy**
+  thì hai phần này đếm tạm trong bộ nhớ (`docs/api/auth.md`).
 
 Luồng: `EmailQueueService.addPing()` (đặt job) → Redis → `EmailProcessor` (worker) nhận và ghi log.
 
