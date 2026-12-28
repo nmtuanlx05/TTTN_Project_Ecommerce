@@ -30,7 +30,7 @@ của helmet được tắt để trang tải được script của Swagger UI; 
   - Đăng ký, đặt đơn, xác nhận thanh toán đặt job gửi mail qua SMTP đang cấu hình.
   - `/uploads/...` đẩy ảnh lên Cloudinary thật và tính vào hạn mức.
 - **Không bật công khai ở môi trường thật** (production đã tự chặn, xem trên). Hai đường dẫn tài liệu không đi qua guard đăng nhập: ai truy cập được
-  server cũng xem được toàn bộ danh sách API. App cũng chưa giới hạn số lần đăng nhập sai.
+  server cũng xem được toàn bộ danh sách API. Rate limit (`docs/api/auth.md`) không thay cho việc chặn tài liệu.
 
 ## Xác thực khi thử API
 

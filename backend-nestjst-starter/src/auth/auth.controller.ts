@@ -5,13 +5,15 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { CookieOptions, Response } from 'express';
-import { AuthService, IssuedTokens } from './auth.service';
+import type { CookieOptions, Request, Response } from 'express';
+import { AuthService, IssuedRefreshToken } from './auth.service';
 import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from './auth.constants';
-import type { AuthUser } from './auth.types';
+import type { AuthUser, RefreshContext } from './auth.types';
+import { readRefreshCookie } from './refresh-cookie';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { RegisterDto } from './dto/register.dto';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
@@ -20,6 +22,12 @@ import { Public } from './decorators/public.decorator';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiErrors } from '../swagger/api-envelope.decorator';
 import { LoginDocs, LogoutDocs, RefreshDocs } from '../swagger/flows/auth.docs';
+import {
+  LOGIN_RATE_LIMIT,
+  REFRESH_RATE_LIMIT,
+  REGISTER_RATE_LIMIT,
+} from '../rate-limit/rate-limit.constants';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
 
 // Tùy chọn cookie dùng chung cho set và clear (clear phải trùng path/sameSite thì trình duyệt mới xóa)
 function baseCookieOptions(): CookieOptions {
@@ -31,7 +39,7 @@ function baseCookieOptions(): CookieOptions {
   };
 }
 
-function setRefreshCookie(res: Response, tokens: IssuedTokens) {
+function setRefreshCookie(res: Response, tokens: IssuedRefreshToken) {
   res.cookie(REFRESH_COOKIE_NAME, tokens.refreshToken, {
     ...baseCookieOptions(),
     expires: tokens.refreshExpiresAt,
@@ -46,6 +54,7 @@ export class AuthController {
   // Chỉ trả user, không tự đăng nhập
   @Public()
   @Post('register')
+  @RateLimit('register', REGISTER_RATE_LIMIT)
   @ApiErrors(409)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -53,38 +62,47 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @RateLimit('login', LOGIN_RATE_LIMIT)
   @HttpCode(HttpStatus.OK)
   @UseGuards(LocalAuthGuard)
   @LoginDocs() // body do guard đọc nên phải khai trong tài liệu
   async login(
     @CurrentUser() user: AuthUser,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const tokens = await this.authService.issueTokens(user);
+    const tokens = await this.authService.startSession(
+      user,
+      req.headers['user-agent'],
+      readRefreshCookie(req),
+    );
     setRefreshCookie(res, tokens);
     return { accessToken: tokens.accessToken, user };
   }
 
   @Public()
   @Post('refresh')
+  @RateLimit('refresh', REFRESH_RATE_LIMIT)
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtRefreshGuard)
   @RefreshDocs()
   async refresh(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() context: RefreshContext,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const tokens = await this.authService.issueTokens(user);
-    setRefreshCookie(res, tokens);
-    return { accessToken: tokens.accessToken };
+    const { accessToken, refresh } = await this.authService.refresh(context);
+    if (refresh) setRefreshCookie(res, refresh);
+    return { accessToken };
   }
 
+  // Không đòi access token: hết hạn rồi vẫn phải đăng xuất được
   @Public()
   @Post('logout')
   @LogoutDocs()
   @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());
+    await this.authService.logout(readRefreshCookie(req));
     return { message: 'Đăng xuất thành công' };
   }
 

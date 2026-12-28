@@ -1,5 +1,5 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios"
-import { ApiError } from "@/lib/api-error"
+import { ApiError, isSessionRejected } from "@/lib/api-error"
 import type { Paginated, PaginationMeta } from "@/types/api"
 
 const baseURL = import.meta.env.VITE_API_URL
@@ -102,9 +102,9 @@ apiClient.interceptors.response.use(
       token = current && `Bearer ${current}` !== sentAuth ? current : await refreshSession()
     } catch (refreshError) {
       const failure = ApiError.from(refreshError)
-      // Chỉ kết thúc phiên khi máy chủ từ chối refresh (4xx). Mất mạng hoặc 5xx
+      // Chỉ kết thúc phiên khi máy chủ từ chối refresh (401/403). Bị giới hạn tần suất (429), mất mạng hoặc 5xx
       // thì giữ phiên và báo lỗi cho request gốc để người dùng thử lại.
-      if (failure.statusCode >= 400 && failure.statusCode < 500) bridge.onSessionExpired()
+      if (isSessionRejected(failure.statusCode)) bridge.onSessionExpired()
       return Promise.reject(failure)
     }
     config.headers.set("Authorization", `Bearer ${token}`)

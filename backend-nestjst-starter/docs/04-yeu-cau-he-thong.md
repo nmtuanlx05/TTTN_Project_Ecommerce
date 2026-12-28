@@ -59,6 +59,7 @@ Hệ thống có 38 yêu cầu chức năng chia theo 11 module và 25 yêu cầ
 | | NFR-08 | Chống SQL injection (Prisma tham số hóa), XSS, CSRF |
 | | NFR-09 | Kiểm tra phân quyền ở server cho mọi API quản trị, không chỉ ẩn nút trên giao diện |
 | | NFR-10 | Giới hạn số lần đăng nhập sai; rate limit các API nhạy cảm |
+| | NFR-11 | Phiên đăng nhập theo thiết bị, thu hồi được (đăng xuất, khóa tài khoản), tối đa 30 ngày |
 | | NFR-11 | Không lưu dữ liệu thẻ; xác minh chữ ký callback từ cổng thanh toán |
 | | NFR-12 | Không để lộ secret trong mã nguồn; dùng biến môi trường |
 | Tuân thủ | NFR-13 | Bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP: có chính sách quyền riêng tư, chỉ thu thập dữ liệu cần thiết |

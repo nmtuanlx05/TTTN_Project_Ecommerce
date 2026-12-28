@@ -85,7 +85,7 @@ export async function createUser(
   overrides: { role?: Role; isActive?: boolean } = {},
 ) {
   const key = uniq();
-  return prisma.user.create({
+  const user = await prisma.user.create({
     data: {
       email: `user-${key}@test.local`,
       // Không phải hash thật: test không đăng nhập bằng mật khẩu, chỉ dùng JWT ký sẵn
@@ -95,7 +95,19 @@ export async function createUser(
       isActive: overrides.isActive ?? true,
     },
   });
+  // Access token phải thuộc một phiên còn sống (tokenFor ký đúng id phiên này)
+  await prisma.authSession.create({
+    data: {
+      id: testSessionId(user.id),
+      userId: user.id,
+      tokenHash: '0'.repeat(64),
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+    },
+  });
+  return user;
 }
+
+export const testSessionId = (userId: number) => `test-session-${userId}`;
 
 // Giỏ hàng cho user; các dòng được tạo THEO ĐÚNG THỨ TỰ truyền vào (cần cho test thứ tự dòng giỏ)
 export async function createCart(

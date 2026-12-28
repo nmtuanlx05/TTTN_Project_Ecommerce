@@ -35,5 +35,13 @@ export const serviceUnavailable = (code: string, message: string) =>
 export const badGateway = (code: string, message: string) =>
   new BadGatewayException({ message, code });
 
-export const tooManyRequests = (code: string, message: string) =>
-  new HttpException({ message, code }, HttpStatus.TOO_MANY_REQUESTS);
+// 429: kèm số giây phải chờ để giao diện đếm ngược (nếu biết)
+export const tooManyRequests = (
+  code: string,
+  message: string,
+  retryAfterSeconds?: number,
+) =>
+  new HttpException(
+    { message, code, retryAfterSeconds },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );

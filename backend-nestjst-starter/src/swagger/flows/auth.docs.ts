@@ -30,7 +30,8 @@ export const LoginDocs = () =>
     ],
     effects: [
       `Đặt ${COOKIE} chứa refresh token.`,
-      'Không ghi database, không gửi mail. Chưa giới hạn số lần đăng nhập sai.',
+      'Mở một phiên đăng nhập mới (bảng `auth_sessions`, tối đa 30 ngày). Cookie của phiên cũ trên trình duyệt này bị hủy.',
+      'Giới hạn 10 lần/phút mỗi IP. Sai 5 lần trong 15 phút (theo email + IP) thì khóa tạm 15 phút.',
     ],
     request: {
       type: LoginDto,
@@ -81,7 +82,8 @@ export const RefreshDocs = () =>
       summary: 'Làm mới access token',
       description: [
         `Đọc refresh token từ ${COOKIE}, không đọc header Authorization và không có body.`,
-        'Thành công: trả `accessToken` mới và **xoay vòng** cookie (đặt refresh token mới). Refresh token cũ không bị thu hồi phía server.',
+        'Thành công: trả `accessToken` mới và **xoay vòng** cookie (đặt refresh token mới). Dùng lại token cũ thì cả phiên bị hủy.',
+        'Token vừa bị thay không quá 10 giây (nhiều tab cùng gọi): trả `accessToken`, không đặt cookie mới.',
         'Trình duyệt tự gửi cookie sau khi đăng nhập trên cùng origin; nút Authorize không đặt được cookie httpOnly.',
         `Thiếu, sai hoặc hết hạn cookie, hoặc tài khoản bị khóa: 401 (hết hạn thì message "${MSG_TOKEN_EXPIRED}").`,
       ].join('\n\n'),
@@ -91,6 +93,6 @@ export const RefreshDocs = () =>
 
 export const LogoutDocs = () =>
   ApiOperation({
-    summary: 'Đăng xuất',
-    description: `Xóa ${COOKIE}. Không thu hồi token phía server: access token và refresh token đã phát vẫn dùng được tới khi hết hạn.`,
+    summary: 'Đăng xuất thiết bị hiện tại',
+    description: `Hủy phiên của ${COOKIE} và xóa cookie. Không cần access token. Token của phiên này mất hiệu lực ngay.`,
   });

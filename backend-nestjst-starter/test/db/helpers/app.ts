@@ -2,7 +2,9 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
 import { AppModule } from '../../../src/app.module';
+import { SessionCleanupCron } from '../../../src/auth/session-cleanup.cron';
 import { configureApp } from '../../../src/app.setup';
 import { MediaCleanupCron } from '../../../src/media/media-cleanup.cron';
 import { OrdersService } from '../../../src/orders/orders.service';
@@ -10,6 +12,7 @@ import { PaymentExpiryCron } from '../../../src/payments/payment-expiry.cron';
 import { EmailQueueService } from '../../../src/queue/email-queue.service';
 import { QueueModule } from '../../../src/queue/queue.module';
 import { QueueWorkerModule } from '../../../src/queue/queue-worker.module';
+import { SECURITY_REDIS } from '../../../src/rate-limit/security-redis';
 import {
   FakeEmailQueueService,
   FakeQueueModule,
@@ -34,10 +37,15 @@ export async function startTestApp(): Promise<TestApp> {
   getTestDatabaseUrl(); // chốt chặn: dừng trước khi AppModule kịp nối DB
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    // Hai tác vụ định kỳ bị thay bằng {} để không tự chạy ngầm (hủy đơn hết hạn, dọn ảnh) trong lúc test
+    // Không Redis: rate limit đếm trong bộ nhớ
+    .overrideProvider(SECURITY_REDIS)
+    .useValue(null)
+    // Các tác vụ định kỳ bị thay bằng {} để không tự chạy ngầm (hủy đơn hết hạn, dọn ảnh) trong lúc test
     .overrideProvider(PaymentExpiryCron)
     .useValue({})
     .overrideProvider(MediaCleanupCron)
+    .useValue({})
+    .overrideProvider(SessionCleanupCron)
     .useValue({})
     // Hàng đợi giả: test:db không cần Redis. overrideModule(QueueWorkerModule) dự phòng cho QUEUE_WORKER_ENABLED=false (setup-env.ts)
     .overrideModule(QueueModule)
@@ -66,6 +74,7 @@ export async function startTestApp(): Promise<TestApp> {
   }
 
   const app = moduleRef.createNestApplication();
+  app.use(cookieParser());
   configureApp(app);
   await app.listen(0);
   const server = app.getHttpServer() as Server;

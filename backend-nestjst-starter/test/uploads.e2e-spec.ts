@@ -16,6 +16,8 @@ import { UploadModule } from '../src/uploads/upload.module';
 import { UsersService } from '../src/users/users.service';
 
 // @nestjs/config chỉ có bản ESM nên Jest không nạp được; spec mock lại. Prisma cũng mock vì không dùng DB.
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
+
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
 
@@ -106,6 +108,7 @@ async function buildApp(env: Record<string, string>) {
     ],
     providers: [
       JwtStrategy,
+      fakeSessionsProvider,
       // Giống AppModule: JwtAuthGuard bật toàn cục
       { provide: APP_GUARD, useClass: JwtAuthGuard },
       {
@@ -132,7 +135,7 @@ async function buildApp(env: Record<string, string>) {
   const tokens = {} as Record<RoleName, string>;
   for (const [id, user] of Object.entries(fakeUsers)) {
     tokens[user.role] = jwt.sign(
-      { sub: Number(id), role: user.role },
+      { sub: Number(id), role: user.role, sid: TEST_SESSION_ID },
       { secret: ACCESS_SECRET },
     );
   }

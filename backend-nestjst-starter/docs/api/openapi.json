@@ -676,6 +676,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -686,7 +696,7 @@
     },
     "/auth/login": {
       "post": {
-        "description": "**Ai gọi:** Bất kỳ ai có tài khoản (mọi vai trò).\n\n**Điều kiện:**\n- Email được bỏ khoảng trắng và chuyển chữ thường trước khi so khớp.\n- Tài khoản đang bị khóa chỉ được báo khóa khi mật khẩu đúng.\n\n**Tác dụng phụ:**\n- Đặt cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production) chứa refresh token.\n- Không ghi database, không gửi mail. Chưa giới hạn số lần đăng nhập sai.\n\n**Lỗi:**\n\n| HTTP | code | Tình huống |\n|---|---|---|\n| 400 | (không có) | Dữ liệu không hợp lệ |\n| 401 | (không có) | Email hoặc mật khẩu không đúng |\n| 403 | (không có) | Tài khoản đã bị khóa |\n\n**Quyền:** công khai, không cần đăng nhập.",
+        "description": "**Ai gọi:** Bất kỳ ai có tài khoản (mọi vai trò).\n\n**Điều kiện:**\n- Email được bỏ khoảng trắng và chuyển chữ thường trước khi so khớp.\n- Tài khoản đang bị khóa chỉ được báo khóa khi mật khẩu đúng.\n\n**Tác dụng phụ:**\n- Đặt cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production) chứa refresh token.\n- Mở một phiên đăng nhập mới (bảng `auth_sessions`, tối đa 30 ngày). Cookie của phiên cũ trên trình duyệt này bị hủy.\n- Giới hạn 10 lần/phút mỗi IP. Sai 5 lần trong 15 phút (theo email + IP) thì khóa tạm 15 phút.\n\n**Lỗi:**\n\n| HTTP | code | Tình huống |\n|---|---|---|\n| 400 | (không có) | Dữ liệu không hợp lệ |\n| 401 | (không có) | Email hoặc mật khẩu không đúng |\n| 403 | (không có) | Tài khoản đã bị khóa |\n\n**Quyền:** công khai, không cần đăng nhập.",
         "operationId": "AuthController_login",
         "parameters": [],
         "requestBody": {
@@ -819,6 +829,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "Đăng nhập",
@@ -829,7 +849,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "description": "Đọc refresh token từ cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production), không đọc header Authorization và không có body.\n\nThành công: trả `accessToken` mới và **xoay vòng** cookie (đặt refresh token mới). Refresh token cũ không bị thu hồi phía server.\n\nTrình duyệt tự gửi cookie sau khi đăng nhập trên cùng origin; nút Authorize không đặt được cookie httpOnly.\n\nThiếu, sai hoặc hết hạn cookie, hoặc tài khoản bị khóa: 401 (hết hạn thì message \"Phiên đăng nhập đã hết hạn\").\n\n**Quyền:** không cần access token; yêu cầu cookie `refresh_token` còn hiệu lực.",
+        "description": "Đọc refresh token từ cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production), không đọc header Authorization và không có body.\n\nThành công: trả `accessToken` mới và **xoay vòng** cookie (đặt refresh token mới). Dùng lại token cũ thì cả phiên bị hủy.\n\nToken vừa bị thay không quá 10 giây (nhiều tab cùng gọi): trả `accessToken`, không đặt cookie mới.\n\nTrình duyệt tự gửi cookie sau khi đăng nhập trên cùng origin; nút Authorize không đặt được cookie httpOnly.\n\nThiếu, sai hoặc hết hạn cookie, hoặc tài khoản bị khóa: 401 (hết hạn thì message \"Phiên đăng nhập đã hết hạn\").\n\n**Quyền:** không cần access token; yêu cầu cookie `refresh_token` còn hiệu lực.",
         "operationId": "AuthController_refresh",
         "parameters": [],
         "responses": {
@@ -865,6 +885,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -880,7 +910,7 @@
     },
     "/auth/logout": {
       "post": {
-        "description": "Xóa cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production). Không thu hồi token phía server: access token và refresh token đã phát vẫn dùng được tới khi hết hạn.\n\n**Quyền:** công khai, không cần đăng nhập.",
+        "description": "Hủy phiên của cookie `refresh_token` (httpOnly, sameSite=lax, path=/auth, secure chỉ ở production) và xóa cookie. Không cần access token. Token của phiên này mất hiệu lực ngay.\n\n**Quyền:** công khai, không cần đăng nhập.",
         "operationId": "AuthController_logout",
         "parameters": [],
         "responses": {
@@ -908,7 +938,7 @@
             }
           }
         },
-        "summary": "Đăng xuất",
+        "summary": "Đăng xuất thiết bị hiện tại",
         "tags": [
           "Auth"
         ]
@@ -6800,7 +6830,7 @@
             }
           },
           "429": {
-            "description": "Vượt hạn mức sử dụng",
+            "description": "Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6931,7 +6961,7 @@
             }
           },
           "429": {
-            "description": "Vượt hạn mức sử dụng",
+            "description": "Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)",
             "content": {
               "application/json": {
                 "schema": {

@@ -15,7 +15,7 @@ export const ERROR_DESCRIPTIONS = {
   409: 'Xung đột với trạng thái hoặc dữ liệu hiện tại',
   413: 'File quá lớn',
   415: 'Định dạng file không được hỗ trợ',
-  429: 'Vượt hạn mức sử dụng',
+  429: 'Vượt hạn mức hoặc gọi quá nhanh (giới hạn tần suất, khóa đăng nhập có thêm `retryAfterSeconds`: số giây phải chờ)',
   502: 'Dịch vụ lưu trữ ảnh gặp lỗi',
   503: 'Chức năng chưa được cấu hình',
 } as const;

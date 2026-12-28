@@ -10,11 +10,13 @@ import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/toast"
 import { applyServerErrors } from "@/lib/form-errors"
 import { PASSWORD_HINT } from "@/lib/password-rules"
+import { formatWait } from "@/lib/retry-wait"
 import { EMAIL_TAKEN_MESSAGE } from "../constants"
 import { useRegister } from "../queries"
 import { returnPathState } from "../safe-redirect"
 import { registerSchema, type RegisterFormValues } from "../schemas"
 import type { RegisterInput } from "../types"
+import { useRetryCooldown } from "../use-retry-cooldown"
 
 const REGISTER_FIELDS = ["email", "password", "name", "phone"] as const
 
@@ -25,6 +27,8 @@ function RegisterForm() {
   const toast = useToast()
   const { mutate, isPending } = useRegister()
   const [formError, setFormError] = useState<string | null>(null)
+  const [limitMessage, setLimitMessage] = useState<string | null>(null)
+  const cooldown = useRetryCooldown()
   const {
     register,
     handleSubmit,
@@ -36,7 +40,7 @@ function RegisterForm() {
   })
 
   const onSubmit = (values: RegisterFormValues) => {
-    if (isPending) return
+    if (isPending || cooldown.waitSeconds > 0) return
     setFormError(null)
     // Họ tên và số điện thoại bỏ trống thì không gửi (backend báo 400 với chuỗi rỗng).
     const input: RegisterInput = {
@@ -61,6 +65,10 @@ function RegisterForm() {
           setError("email", { message: EMAIL_TAKEN_MESSAGE }, { shouldFocus: true })
           return
         }
+        if (cooldown.start(error, values.email)) {
+          setLimitMessage(error.message)
+          return
+        }
         const general = applyServerErrors(error, setError, REGISTER_FIELDS)
         if (general) setFormError(general)
       },
@@ -69,9 +77,9 @@ function RegisterForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-stack">
-      {formError ? (
+      {formError || cooldown.waitSeconds > 0 ? (
         <Alert variant="danger" title="Chưa đăng ký được">
-          {formError}
+          {cooldown.waitSeconds > 0 ? limitMessage : formError}
         </Alert>
       ) : null}
 
@@ -123,8 +131,8 @@ function RegisterForm() {
         <Input type="tel" inputMode="tel" autoComplete="tel" {...register("phone")} />
       </Field>
 
-      <Button type="submit" loading={isPending} className="w-full">
-        Đăng ký
+      <Button type="submit" loading={isPending} disabled={cooldown.waitSeconds > 0} className="w-full">
+        {cooldown.waitSeconds > 0 ? `Thử lại sau ${formatWait(cooldown.waitSeconds)}` : "Đăng ký"}
       </Button>
     </form>
   )

@@ -22,6 +22,7 @@ import { AdminOrdersService } from '../src/orders/admin-orders.service';
 import { OrdersController } from '../src/orders/orders.controller';
 import { OrdersService } from '../src/orders/orders.service';
 import { UsersService } from '../src/users/users.service';
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -87,6 +88,7 @@ describe('Orders API (e2e, service giả)', () => {
       controllers: [OrdersController, AdminOrdersController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: OrdersService, useValue: ordersService },
@@ -106,7 +108,7 @@ describe('Orders API (e2e, service giả)', () => {
     const jwt = moduleRef.get(JwtService);
     for (const [id, user] of Object.entries(fakeUsers)) {
       tokens[user.role] = jwt.sign(
-        { sub: Number(id), role: user.role },
+        { sub: Number(id), role: user.role, sid: TEST_SESSION_ID },
         { secret: ACCESS_SECRET },
       );
     }

@@ -15,6 +15,7 @@ import { JwtStrategy } from '../src/auth/strategies/jwt.strategy';
 import { UsersService } from '../src/users/users.service';
 import { VouchersController } from '../src/vouchers/vouchers.controller';
 import { VouchersService } from '../src/vouchers/vouchers.service';
+import { fakeSessionsProvider, TEST_SESSION_ID } from './shims/fake-sessions';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class {} }));
 jest.mock('../src/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -52,6 +53,7 @@ describe('GET /vouchers/available (e2e, service giả)', () => {
       controllers: [VouchersController],
       providers: [
         JwtStrategy,
+        fakeSessionsProvider,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: VouchersService, useValue: vouchersService },
@@ -73,7 +75,7 @@ describe('GET /vouchers/available (e2e, service giả)', () => {
     const jwt = moduleRef.get(JwtService);
     for (const [id, u] of Object.entries(users)) {
       tokens[u.role] = jwt.sign(
-        { sub: Number(id), role: u.role },
+        { sub: Number(id), role: u.role, sid: TEST_SESSION_ID },
         { secret: SECRET },
       );
     }

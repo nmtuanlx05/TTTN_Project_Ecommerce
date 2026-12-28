@@ -12,6 +12,7 @@ import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateAvatarDto } from './dto/update-avatar.dto';
 import { MediaService } from '../media/media.service';
+import { SessionsService } from '../auth/sessions.service';
 import { Paginated } from '../common/paginated';
 import { Prisma } from '../generated/prisma/client';
 import { normalizeEmail } from '../common/transforms/normalize-email';
@@ -34,6 +35,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async create(createUserDto: CreateUserDto) {
@@ -161,10 +163,18 @@ export class UsersService {
     }
     await this.findOne(id);
 
-    return this.prisma.user.update({
+    const update = {
       where: { id },
       data: { isActive },
       select: userSelectFields,
+    };
+    if (isActive) return this.prisma.user.update(update);
+
+    // Khóa thì hủy luôn mọi phiên: mở khóa lại cũng phải đăng nhập lại
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update(update);
+      await this.sessions.revokeAllForUser(id, 'USER_LOCKED', tx);
+      return user;
     });
   }
 

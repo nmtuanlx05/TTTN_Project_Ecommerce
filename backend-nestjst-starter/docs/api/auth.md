@@ -1,7 +1,8 @@
 # API Auth
 
 Viết theo code (`src/auth/`, `src/config/`, `src/common/`). Các ca đăng ký, đăng nhập (đúng/sai/khóa), `/auth/me`,
-refresh, logout đã chạy thử tay trên server thật + MySQL và có e2e (`test/auth.e2e-spec.ts`).
+refresh, logout đã chạy thử tay trên server thật + MySQL và có e2e (`test/auth.e2e-spec.ts`). Phiên đăng nhập, rate limit
+và khóa tạm (thêm sau) chưa chạy thử tay trên server thật; có e2e (`auth`, `rate-limit`) và `test/db/auth-sessions.db-spec.ts`.
 
 - Base URL dev: `http://localhost:3000` (đọc `PORT` từ env, mặc định 3000)
 - Content-Type: `application/json`
@@ -17,25 +18,71 @@ refresh, logout đã chạy thử tay trên server thật + MySQL và có e2e (`
 - Lưu `accessToken` trong bộ nhớ (biến/state), **không** lưu `localStorage`; gửi qua header `Authorization: Bearer <accessToken>`.
 - Khi API trả 401 với `Phiên đăng nhập đã hết hạn`: gọi `POST /auth/refresh` một lần, được access token mới thì gọi lại request cũ.
   Refresh cũng 401 thì đưa người dùng về trang đăng nhập.
+- Refresh trả **429**, 5xx hoặc mất mạng: **giữ phiên**, không đăng xuất.
+- Lỗi **429** có `retryAfterSeconds`: hiện thời gian chờ và khóa nút gửi.
 - Nên gọi `POST /auth/refresh` khi tải lại trang để khôi phục phiên (access token không còn trong bộ nhớ).
 
 ## Token và cookie
 
 | | Access token | Refresh token |
 |---|---|---|
-| Thời hạn | 15 phút (`JWT_ACCESS_EXPIRES_IN`) | 7 ngày (`JWT_REFRESH_EXPIRES_IN`) |
+| Thời hạn | 15 phút (`JWT_ACCESS_EXPIRES_IN`) | 7 ngày không dùng (`JWT_REFRESH_EXPIRES_IN`), không vượt hạn phiên |
 | Secret | `JWT_ACCESS_SECRET` | `JWT_REFRESH_SECRET` (khác access) |
-| Payload | `{ sub: userId, role }` | `{ sub: userId }` |
+| Payload | `{ sub, role, sid }` | `{ sub, sid, jti }` |
 | Nơi chứa | Body response; client gửi qua `Authorization: Bearer` | Cookie `refresh_token` |
 
 Cookie `refresh_token`: `HttpOnly`, `SameSite=Lax`, `Path=/auth`, `Secure` chỉ khi `NODE_ENV=production`,
 `Expires` = lúc refresh token hết hạn.
 
-- **Stateless + xoay vòng**: mỗi lần `POST /auth/refresh` cấp refresh token mới và ghi đè cookie. Token cũ **vẫn dùng được
-  tới khi hết hạn** (server không lưu danh sách để thu hồi).
-- Mọi request có token đều được **tải lại user từ DB**: tài khoản bị khóa (`isActive=false`) hoặc bị xóa thì token cũ bị
-  từ chối ngay (401), đổi `role` cũng có hiệu lực ngay.
+- Mọi request có token đều được **tải lại user và phiên từ DB**: tài khoản bị khóa, phiên bị hủy thì token bị từ chối
+  ngay (401), đổi `role` cũng có hiệu lực ngay.
 - Thiếu một trong 4 biến `JWT_*` thì app **không khởi động** và báo rõ tên biến thiếu; hai secret trùng nhau cũng bị từ chối.
+
+## Phiên đăng nhập
+
+Mỗi lần đăng nhập tạo một dòng `auth_sessions` (một thiết bị/trình duyệt), id phiên là `sid` trong cả hai token.
+
+- Phiên sống **tối đa 30 ngày** kể từ lúc đăng nhập, dùng liên tục cũng không gia hạn thêm.
+- Chỉ lưu **bản băm SHA-256** của refresh token.
+- **Xoay vòng:** mỗi lần refresh cấp token mới. Dùng lại token cũ → **hủy cả phiên** (`TOKEN_REUSE`).
+- **Nhiều tab:** token vừa bị thay không quá **10 giây** vẫn nhận access token, nhưng server không đặt cookie mới.
+  Đánh đổi: kẻ cắp token dùng nó trong đúng 10 giây đó lấy được một access token; và nếu mạng rớt đúng lúc trả cookie
+  mới thì lần refresh sau phải đăng nhập lại.
+- Phiên bị hủy khi: đăng xuất, đăng nhập lại trên cùng trình duyệt, Admin khóa tài khoản (mọi phiên), token cũ bị dùng lại.
+  Mở khóa tài khoản không làm phiên cũ sống lại.
+- Phiên hết hạn hoặc đã hủy quá 7 ngày được xóa bởi tác vụ 3 giờ sáng.
+- Token cấp **trước khi có bảng phiên** (không có `sid`) bị từ chối: phải đăng nhập lại một lần.
+
+## Giới hạn tần suất và khóa đăng nhập
+
+Rate limit theo IP (IPv6 gộp theo dải `/64`):
+
+| Phạm vi | Mức |
+|---|---|
+| Mọi đường dẫn không có mức riêng (cộng dồn chung một bộ đếm) | 300 request/phút |
+| `POST /auth/login` | 10/phút |
+| `POST /auth/register` | 10/giờ |
+| `POST /auth/refresh` | 30/phút |
+| `/health`, `/health/ready`, webhook SePay | Miễn |
+
+**Khóa tạm:** 5 lần đăng nhập sai trong 15 phút với cùng **email + IP** thì khóa cặp đó 15 phút, kể cả khi nhập đúng.
+Email không tồn tại cũng đếm; 403 (tài khoản bị khóa, mật khẩu đúng) không tính. Không đụng `isActive`. Không giới hạn
+theo riêng email (người lạ có thể lợi dụng để khóa tài khoản người khác), nên dò mật khẩu từ nhiều IP chỉ bị rate limit.
+
+Lỗi 429:
+
+```json
+{ "success": false, "statusCode": 429, "message": "...", "code": "LOGIN_LOCKED", "retryAfterSeconds": 900 }
+```
+
+| `code` | Nghĩa |
+|---|---|
+| `RATE_LIMITED` | Gọi quá nhanh từ IP này |
+| `LOGIN_LOCKED` | Sai quá nhiều lần với email này từ IP này |
+
+Số đếm lưu ở Redis. **Redis lỗi thì đếm tạm trong bộ nhớ của tiến trình** (đăng nhập vẫn chạy, có log cảnh báo); chỉ
+đúng khi có một bản API. App vẫn cần Redis để khởi động. IP đọc đúng nhờ `trust proxy = 1` (đúng một proxy là Caddy);
+thêm CDN phía trước thì phải cấu hình lại.
 
 ## Endpoint
 
@@ -44,7 +91,7 @@ Cookie `refresh_token`: `HttpOnly`, `SameSite=Lax`, `Path=/auth`, `Secure` chỉ
 | POST | `/auth/register` | Đăng ký tài khoản CUSTOMER | Không |
 | POST | `/auth/login` | Đăng nhập | Không |
 | POST | `/auth/refresh` | Đổi cookie refresh lấy access token mới | Cookie `refresh_token` |
-| POST | `/auth/logout` | Xóa cookie refresh | Không |
+| POST | `/auth/logout` | Đăng xuất thiết bị hiện tại | Không (đọc cookie nếu có) |
 | GET | `/auth/me` | User hiện tại | `Authorization: Bearer` |
 
 ### POST /auth/register
@@ -59,7 +106,7 @@ Body:
 - **Không có `role`**: gửi `role` → 400 `Trường role không được phép gửi lên`. Tài khoản luôn là `CUSTOMER`.
 - Email được chuẩn hóa (bỏ khoảng trắng, chữ thường) trước khi kiểm tra trùng và lưu.
 - Thành công: **201**, `data` là object User (xem `users.md`). **Không tự đăng nhập**, không có token/cookie.
-- Lỗi: 400 (validate), 409 `Email này đã được sử dụng`.
+- Lỗi: 400 (validate), 409 `Email này đã được sử dụng`, 429 `RATE_LIMITED`.
 
 ### POST /auth/login
 
@@ -82,6 +129,7 @@ Thành công **200** và set cookie `refresh_token`:
 | 400 | Thiếu/sai định dạng body, trường lạ | `Dữ liệu không hợp lệ` (+ `errors`) |
 | 401 | Sai mật khẩu **hoặc** email không tồn tại (cùng một câu) | `Email hoặc mật khẩu không đúng` |
 | 403 | Mật khẩu đúng nhưng `isActive=false` | `Tài khoản đã bị khóa` |
+| 429 | Gọi quá nhanh, hoặc sai quá nhiều lần | xem "Giới hạn tần suất" (`code`, `retryAfterSeconds`) |
 
 Thứ tự kiểm tra: tìm user → so mật khẩu (không có user vẫn so với hash giả để thời gian phản hồi không lộ email nào tồn tại)
 → rồi mới kiểm tra khóa. Vì vậy 403 chỉ lộ ra cho người biết đúng mật khẩu. Login không đặt giới hạn độ dài mật khẩu.
@@ -90,16 +138,17 @@ Thứ tự kiểm tra: tìm user → so mật khẩu (không có user vẫn so v
 
 Không cần body. Đọc cookie `refresh_token`.
 
-- Thành công: **200**, `data: { "accessToken": "..." }` và cookie `refresh_token` mới (xoay vòng).
+- Thành công: **200**, `data: { "accessToken": "..." }`, thường kèm cookie `refresh_token` mới (xem "Nhiều tab" ở trên).
 - 401 `Bạn chưa đăng nhập hoặc phiên đăng nhập không hợp lệ`: thiếu cookie, token sai/giả (kể cả dùng access token làm
-  refresh), user không còn tồn tại hoặc bị khóa.
+  refresh), phiên đã hủy hoặc hết hạn, token cũ bị dùng lại, user không còn tồn tại hoặc bị khóa.
 - 401 `Phiên đăng nhập đã hết hạn`: refresh token hết hạn → đăng nhập lại.
+- 429 `RATE_LIMITED`.
 
 ### POST /auth/logout
 
-Không cần body, không cần đăng nhập. **200**, `data: { "message": "Đăng xuất thành công" }` và xóa cookie `refresh_token`.
-Access token đang cầm vẫn dùng được tới khi hết 15 phút (frontend nên bỏ nó khỏi bộ nhớ); refresh token đã bị trình duyệt
-xóa, nhưng bản sao nếu bị lộ vẫn dùng được tới khi hết hạn (chưa thu hồi được, xem `CLAUDE.md` → Việc tồn đọng).
+Không cần body, **không cần access token** (hết hạn vẫn đăng xuất được). **200**,
+`data: { "message": "Đăng xuất thành công" }`, hủy phiên của cookie và xóa cookie `refresh_token`. Access token và
+refresh token của phiên đó mất hiệu lực ngay; các thiết bị khác không bị ảnh hưởng.
 
 ### GET /auth/me
 
