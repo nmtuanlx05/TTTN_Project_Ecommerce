@@ -16,6 +16,8 @@ import { AuthService } from '../src/auth/auth.service';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { JwtRefreshGuard } from '../src/auth/guards/jwt-refresh.guard';
 import { LocalAuthGuard } from '../src/auth/guards/local-auth.guard';
+import { LoginAttemptsService } from '../src/auth/login-attempts.service';
+import { SECURITY_REDIS } from '../src/rate-limit/security-redis';
 import { JwtRefreshStrategy } from '../src/auth/strategies/jwt-refresh.strategy';
 import { JwtStrategy } from '../src/auth/strategies/jwt.strategy';
 import { LocalStrategy } from '../src/auth/strategies/local.strategy';
@@ -132,6 +134,9 @@ describe('Auth API (e2e, Prisma giả)', () => {
         JwtStrategy,
         JwtRefreshStrategy,
         LocalAuthGuard,
+        // Không Redis: số lần đăng nhập sai đếm trong bộ nhớ
+        LoginAttemptsService,
+        { provide: SECURITY_REDIS, useValue: null },
         JwtAuthGuard,
         JwtRefreshGuard,
         // Giống AppModule: JwtAuthGuard bật toàn cục, endpoint công khai đánh dấu @Public()
