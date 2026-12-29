@@ -17,7 +17,7 @@ src/
 │                 storefront-layout-container, admin-pages ✓ (các trang admin nạp bằng React.lazy), admin-index-redirect, can-access-path, guards/ (require-auth, require-role,
 │                 redirect-if-authenticated), account-layout-container ✓ (layout /tai-khoan), use-avatar-saved ✓ (cập nhật phiên + cache sau khi đổi ảnh đại diện)
 ├─ pages/         MỎNG: chỉ ghép
-│   ├─ auth/        login ✓, register ✓
+│   ├─ auth/        login ✓, register ✓, forgot-password ✓, reset-password ✓
 │   ├─ admin/       dashboard ✓, users ✓, categories ✓, products ✓ (index, new, edit; form có danh sách nhiều ảnh `product-images-field` + vùng kéo-thả file `product-image-dropzone` (dùng `use-file-drop` chung) + hàng đợi tải `use-multi-image-upload`, mã màu hex của biến thể `variant-color-hex-field`), orders ✓ (index, detail/:id),
 │   │               inventory ✓, vouchers ✓ (một trang: danh sách + hộp thoại tạo/sửa), payments ✓ (giao dịch cần xem lại, chỉ ADMIN)
 │   ├─ styleguide/  ✓ trang nội bộ cho dev (route /styleguide: index + color-data — dữ liệu bảng màu), không thuộc admin
