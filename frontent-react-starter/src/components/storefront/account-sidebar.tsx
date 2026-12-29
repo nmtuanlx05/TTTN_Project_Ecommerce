@@ -34,7 +34,9 @@ function AccountSidebar({
             decorative
           />
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-body-sm font-semibold text-ink max-lg:max-w-32 max-sm:max-w-none">{account.name}</span>
+            <span className="truncate text-body-sm font-semibold text-ink max-lg:max-w-32 max-sm:max-w-none">
+              {account.name}
+            </span>
             <span className="truncate text-caption text-ink-muted max-lg:hidden">{account.email}</span>
           </div>
         </div>

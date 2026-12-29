@@ -53,7 +53,10 @@ function OrderSummary({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-h3 font-semibold text-ink">Tóm tắt đơn hàng</h2>
-        <Link to="/gio-hang" className="max-sm:-my-2 max-sm:py-2 text-body-sm text-ink-muted underline underline-offset-4 hover:text-ink">
+        <Link
+          to="/gio-hang"
+          className="max-sm:-my-2 max-sm:py-2 text-body-sm text-ink-muted underline underline-offset-4 hover:text-ink"
+        >
           Chỉnh sửa
         </Link>
       </div>
