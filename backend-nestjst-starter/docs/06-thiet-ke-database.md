@@ -187,4 +187,5 @@ Schema không khai báo `onDelete` và `onUpdate`, nên Prisma dùng mặc đị
   - Bỏ ghi kép `product_images.url`, `users.avatarUrl` và bỏ cột deprecated `products.imageUrl` sau khi mọi client đọc theo asset (xem `docs/cloudinary-setup.md`, "Kế hoạch bỏ cột cũ").
   - Thu hồi ảnh theo người dùng khi tài khoản bị khóa.
 - Cách lưu yêu cầu hủy/hoàn tiền của đơn đã thanh toán (Staff tạo, Admin duyệt): schema chưa có model hoặc trường cho việc này (chưa phát sinh khi chỉ có COD; làm cùng thanh toán online).
+- Migration `add_password_reset_columns` (quên mật khẩu): `users.passwordResetTokenHash` (CHAR(64), unique) và `users.passwordResetExpiresAt`, đều nullable. Chỉ thêm, không đổi dữ liệu cũ.
 - Migration `add_payment_review` (thanh toán VietQR): `payment_transactions.orderId` thành nullable (FK `RESTRICT`/`RESTRICT`), thêm `content`, `reviewReason`, `resolvedAt`, `resolvedById` (FK tới `users`), `resolutionNote`, giá trị enum `NEEDS_REVIEW`, index `(reviewReason, resolvedAt)` và CHECK ở trên. `PaymentTransaction.orderId` giờ là quan hệ tùy chọn (giao dịch không khớp đơn).

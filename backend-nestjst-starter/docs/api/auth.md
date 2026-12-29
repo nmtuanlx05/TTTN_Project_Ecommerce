@@ -48,7 +48,7 @@ Mỗi lần đăng nhập tạo một dòng `auth_sessions` (một thiết bị/
 - **Nhiều tab:** token vừa bị thay không quá **10 giây** vẫn nhận access token, nhưng server không đặt cookie mới.
   Đánh đổi: kẻ cắp token dùng nó trong đúng 10 giây đó lấy được một access token; và nếu mạng rớt đúng lúc trả cookie
   mới thì lần refresh sau phải đăng nhập lại.
-- Phiên bị hủy khi: đăng xuất, đăng nhập lại trên cùng trình duyệt, Admin khóa tài khoản (mọi phiên), token cũ bị dùng lại.
+- Phiên bị hủy khi: đăng xuất, đăng nhập lại trên cùng trình duyệt, Admin khóa tài khoản (mọi phiên), đặt lại mật khẩu (mọi phiên), token cũ bị dùng lại.
   Mở khóa tài khoản không làm phiên cũ sống lại.
 - Phiên hết hạn hoặc đã hủy quá 7 ngày được xóa bởi tác vụ 3 giờ sáng.
 - Token cấp **trước khi có bảng phiên** (không có `sid`) bị từ chối: phải đăng nhập lại một lần.
@@ -63,6 +63,8 @@ Rate limit theo IP (IPv6 gộp theo dải `/64`):
 | `POST /auth/login` | 10/phút |
 | `POST /auth/register` | 10/giờ |
 | `POST /auth/refresh` | 30/phút |
+| `POST /auth/forgot-password` | 5/giờ (thêm theo **email**: 1/phút và 5/giờ, xem dưới) |
+| `POST /auth/reset-password` | 10/phút |
 | `/health`, `/health/ready`, webhook SePay | Miễn |
 
 **Khóa tạm:** 5 lần đăng nhập sai trong 15 phút với cùng **email + IP** thì khóa cặp đó 15 phút, kể cả khi nhập đúng.
@@ -93,6 +95,8 @@ thêm CDN phía trước thì phải cấu hình lại.
 | POST | `/auth/refresh` | Đổi cookie refresh lấy access token mới | Cookie `refresh_token` |
 | POST | `/auth/logout` | Đăng xuất thiết bị hiện tại | Không (đọc cookie nếu có) |
 | GET | `/auth/me` | User hiện tại | `Authorization: Bearer` |
+| POST | `/auth/forgot-password` | Xin link đặt lại mật khẩu | Không |
+| POST | `/auth/reset-password` | Đặt mật khẩu mới bằng token | Không (token trong body) |
 
 ### POST /auth/register
 
@@ -158,6 +162,31 @@ Header `Authorization: Bearer <accessToken>`.
   Đổi ảnh đại diện bằng `PATCH /users/me/avatar` (xem `users.md`), rồi gọi lại `/auth/me` sẽ thấy `avatarUrl` mới.
 - 401 `Bạn chưa đăng nhập hoặc phiên đăng nhập không hợp lệ` (thiếu/sai token, user bị khóa/xóa) hoặc
   401 `Phiên đăng nhập đã hết hạn` (access token quá 15 phút → gọi `/auth/refresh`).
+
+### POST /auth/forgot-password
+
+Body `{ "email": "a@b.com" }`. **Luôn** trả 200 với cùng một câu, dù email có tài khoản, không có hay bị khóa:
+
+```json
+{ "success": true, "data": { "message": "Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư." } }
+```
+
+- Áp dụng cho cả ba role. Tài khoản bị khóa không nhận thư.
+- Giới hạn theo email (1/phút, 5/giờ) áp cả cho email không tồn tại; vượt thì **vẫn 200 nhưng không gửi**.
+- Link: `FRONTEND_URL/reset-password#token=...` (phần sau `#` không gửi lên máy chủ nên không vào log truy cập).
+  Frontend đọc token rồi xóa ngay khỏi thanh địa chỉ.
+- Token 32 byte ngẫu nhiên, sinh trong worker; DB chỉ lưu SHA-256 (`users.passwordResetTokenHash`), hạn 15 phút tính từ lúc yêu cầu.
+  Mỗi user một link còn hiệu lực: link mới làm link cũ mất hiệu lực.
+
+### POST /auth/reset-password
+
+Body `{ "token": "...", "password": "..." }` (mật khẩu tối thiểu 6 ký tự). Thành công (200): đổi mật khẩu, hủy token,
+**thu hồi mọi phiên** (`PASSWORD_RESET`), gỡ khóa đăng nhập do nhập sai của IP đang gọi. Không tự đăng nhập.
+
+| Lỗi | Khi nào |
+|---|---|
+| 400 `code: RESET_TOKEN_INVALID` | Token sai, hết hạn hoặc đã dùng |
+| 403 `Tài khoản đã bị khóa` | Tài khoản bị khóa sau khi xin link |
 
 ## Validate
 
