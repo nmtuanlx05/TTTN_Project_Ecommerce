@@ -8,6 +8,7 @@ import {
   REDIS_ERROR_LOG_INTERVAL_MS,
   REDIS_STARTUP_TIMEOUT_MS,
   type OrderMailJobData,
+  type PasswordResetJobData,
   type WelcomeJobData,
 } from './queue.constants';
 import { orderConfirmationJobId, paymentReceivedJobId } from './job-ids';
@@ -112,6 +113,19 @@ export class EmailQueueService implements OnModuleInit {
     const job = await this.queue.add(EMAIL_JOB.PAYMENT_RECEIVED, data, {
       jobId: paymentReceivedJobId(code),
     });
+    return job.id;
+  }
+
+  // Thư đặt lại mật khẩu. Cố ý KHÔNG đặt jobId cố định: job cũ xong còn được giữ 1 giờ sẽ chặn lần xin link sau.
+  async addPasswordReset(
+    userId: number,
+    requestedAt: Date,
+  ): Promise<string | undefined> {
+    const data: PasswordResetJobData = {
+      userId,
+      requestedAt: requestedAt.toISOString(),
+    };
+    const job = await this.queue.add(EMAIL_JOB.PASSWORD_RESET, data);
     return job.id;
   }
 

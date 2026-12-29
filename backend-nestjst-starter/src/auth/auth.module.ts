@@ -6,6 +6,8 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { LoginAttemptsService } from './login-attempts.service';
+import { PasswordResetController } from './password-reset.controller';
+import { PasswordResetService } from './password-reset.service';
 import { SessionsModule } from './sessions.module';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
@@ -25,10 +27,11 @@ import { LocalStrategy } from './strategies/local.strategy';
     // Secret và thời hạn truyền riêng cho từng loại token trong AuthService
     JwtModule.register({}),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, PasswordResetController],
   providers: [
     AuthService,
     LoginAttemptsService,
+    PasswordResetService,
     LocalStrategy,
     JwtStrategy,
     JwtRefreshStrategy,

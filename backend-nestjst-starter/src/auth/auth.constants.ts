@@ -16,6 +16,18 @@ export const LOGIN_LOCK_MS = 15 * 60_000;
 export const MSG_LOGIN_LOCKED =
   'Bạn đã nhập sai quá nhiều lần, vui lòng thử lại sau';
 
+// Quên mật khẩu
+export const PASSWORD_RESET_TTL_MINUTES = 15;
+export const PASSWORD_RESET_TTL_MS = PASSWORD_RESET_TTL_MINUTES * 60_000;
+export const PASSWORD_RESET_PATH = '/reset-password';
+// Một câu duy nhất cho mọi trường hợp, để không lộ email nào có tài khoản
+export const MSG_PASSWORD_RESET_REQUESTED =
+  'Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.';
+export const MSG_PASSWORD_RESET_DONE =
+  'Đặt lại mật khẩu thành công, vui lòng đăng nhập lại';
+export const MSG_RESET_TOKEN_INVALID =
+  'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn';
+
 // Phiên đăng nhập sống tối đa 30 ngày kể từ lúc đăng nhập, dùng liên tục cũng không gia hạn thêm
 export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60_000;
 // Refresh token vừa bị thay còn được cấp access token trong khoảng này (nhiều tab refresh cùng lúc)

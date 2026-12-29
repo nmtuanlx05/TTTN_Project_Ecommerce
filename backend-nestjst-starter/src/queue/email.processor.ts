@@ -1,7 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
+import {
+  PASSWORD_RESET_PATH,
+  PASSWORD_RESET_TTL_MINUTES,
+  PASSWORD_RESET_TTL_MS,
+} from '../auth/auth.constants';
+import { hashToken } from '../auth/sessions.service';
 import { parseFrontendUrl } from '../mail/mail.config';
 import { MailService } from '../mail/mail.service';
 import {
@@ -12,6 +19,7 @@ import {
   type OrderConfirmationPayment,
   renderOrderConfirmation,
 } from '../mail/templates/order-confirmation.template';
+import { renderPasswordReset } from '../mail/templates/password-reset.template';
 import { renderPaymentReceived } from '../mail/templates/payment-received.template';
 import { renderWelcome } from '../mail/templates/welcome.template';
 import {
@@ -26,6 +34,7 @@ import {
   EMAIL_JOB,
   EMAIL_QUEUE,
   type OrderMailJobData,
+  type PasswordResetJobData,
   REDIS_ERROR_LOG_INTERVAL_MS,
   type WelcomeJobData,
 } from './queue.constants';
@@ -120,6 +129,8 @@ export class EmailProcessor extends WorkerHost {
         return this.handleOrderConfirmation(job.data);
       case EMAIL_JOB.PAYMENT_RECEIVED:
         return this.handlePaymentReceived(job.data);
+      case EMAIL_JOB.PASSWORD_RESET:
+        return this.handlePasswordReset(job.data);
       case EMAIL_JOB.PING:
         this.logger.log(
           `Nhận job ping id=${job.id}: hàng đợi hoạt động bình thường`,
@@ -343,6 +354,58 @@ export class EmailProcessor extends WorkerHost {
     await this.mail.send({ to, ...mail });
 
     this.logger.log(`Đã gửi thư đã nhận thanh toán orderId=${orderId}`);
+    return { sent: true };
+  }
+
+  // Thư đặt lại mật khẩu. Token sinh TẠI ĐÂY: Redis chỉ giữ userId, DB chỉ giữ bản băm, token thô chỉ nằm trong thư.
+  // Hạn tính từ LÚC YÊU CẦU; job nằm chờ quá hạn thì bỏ. Gửi lỗi → throw, lần thử lại sinh token mới (link cũ vô hiệu).
+  private async handlePasswordReset(data: unknown) {
+    const { userId, requestedAt: raw } = (data ??
+      {}) as Partial<PasswordResetJobData>;
+    const requestedAt = new Date(typeof raw === 'string' ? raw : NaN);
+    if (!isPositiveInt(userId) || Number.isNaN(requestedAt.getTime())) {
+      this.logger.warn('Job password-reset có dữ liệu không hợp lệ, bỏ qua');
+      return { skipped: 'INVALID_DATA' };
+    }
+    const skip = (reason: string) => {
+      this.logger.log(
+        `Bỏ qua thư đặt lại mật khẩu userId=${userId}: ${reason}`,
+      );
+      return { skipped: reason };
+    };
+    const expiresAt = new Date(requestedAt.getTime() + PASSWORD_RESET_TTL_MS);
+    if (expiresAt <= new Date()) return skip('EXPIRED');
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true, isActive: true },
+    });
+    if (!user || !user.isActive) return skip('USER_GONE');
+
+    const shopUrl = parseFrontendUrl(this.config.get<string>('FRONTEND_URL'));
+    const token = randomBytes(32).toString('base64url');
+    // updateMany có điều kiện isActive: tài khoản vừa bị khóa thì không phát link
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, isActive: true },
+      data: {
+        passwordResetTokenHash: hashToken(token),
+        passwordResetExpiresAt: expiresAt,
+      },
+    });
+    if (count !== 1) return skip('USER_GONE');
+
+    const mail = renderPasswordReset({
+      name: user.name,
+      email: user.email,
+      shopUrl,
+      // Token nằm sau "#": trình duyệt không gửi phần này lên máy chủ nên không lọt vào log truy cập
+      resetUrl: `${shopUrl}${PASSWORD_RESET_PATH}#token=${token}`,
+      requestedAt,
+      ttlMinutes: PASSWORD_RESET_TTL_MINUTES,
+    });
+    await this.mail.send({ to: user.email, ...mail });
+
+    this.logger.log(`Đã gửi thư đặt lại mật khẩu userId=${userId}`);
     return { sent: true };
   }
 

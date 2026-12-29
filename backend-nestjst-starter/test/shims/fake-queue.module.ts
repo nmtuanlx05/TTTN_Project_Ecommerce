@@ -7,7 +7,8 @@ export type RecordedJob =
   | { type: 'ping'; data?: undefined }
   | { type: 'welcome'; data: { userId: number } }
   | { type: 'order-confirmation'; data: { orderId: number } }
-  | { type: 'payment-received'; data: { orderId: number } };
+  | { type: 'payment-received'; data: { orderId: number } }
+  | { type: 'password-reset'; data: { userId: number; requestedAt: Date } };
 
 // `implements Pick<...>`: bản thật đổi/xóa/thêm hàm công khai mà bản giả không theo thì TypeScript báo lỗi biên dịch ngay
 // (ESLint/build/ts-jest), thay vì để test xanh giả với một bản giả đã lệch.
@@ -18,6 +19,7 @@ export class FakeEmailQueueService implements Pick<
   | 'addWelcome'
   | 'addOrderConfirmation'
   | 'addPaymentReceived'
+  | 'addPasswordReset'
 > {
   readonly jobs: RecordedJob[] = [];
 
@@ -45,6 +47,11 @@ export class FakeEmailQueueService implements Pick<
   // Như addOrderConfirmation: chỉ ghi lại orderId, mã đơn chỉ dùng làm jobId ở bản thật
   addPaymentReceived(orderId: number) {
     this.jobs.push({ type: 'payment-received', data: { orderId } });
+    return Promise.resolve(undefined);
+  }
+
+  addPasswordReset(userId: number, requestedAt: Date) {
+    this.jobs.push({ type: 'password-reset', data: { userId, requestedAt } });
     return Promise.resolve(undefined);
   }
 }
