@@ -13,6 +13,12 @@ export interface LoginResult {
   user: User
 }
 
+/** Body POST /auth/reset-password. */
+export interface ResetPasswordInput {
+  token: string
+  password: string
+}
+
 /** Body POST /auth/register. `name` và `phone` chỉ gửi khi có giá trị; không có `role`. */
 export interface RegisterInput {
   email: string

@@ -1,6 +1,6 @@
 import { apiGet, apiSend, refreshSession } from "@/lib/api-client"
 import type { User } from "@/types/user"
-import type { LoginInput, LoginResult, RegisterInput } from "./types"
+import type { LoginInput, LoginResult, RegisterInput, ResetPasswordInput } from "./types"
 
 /** Gọi API auth (docs/api/auth.md). Chỉ `queries.ts` và `auth-bootstrap.tsx` được import file này. */
 
@@ -19,6 +19,15 @@ export function login(input: LoginInput): Promise<LoginResult> {
  */
 export function refresh(): Promise<string> {
   return refreshSession()
+}
+
+/** Luôn thành công với cùng một thông báo, dù email có tài khoản hay không. */
+export function forgotPassword(email: string): Promise<{ message: string }> {
+  return apiSend<{ message: string }>("post", "/auth/forgot-password", { email })
+}
+
+export function resetPassword(input: ResetPasswordInput): Promise<{ message: string }> {
+  return apiSend<{ message: string }>("post", "/auth/reset-password", input)
 }
 
 export function logout(): Promise<{ message: string }> {

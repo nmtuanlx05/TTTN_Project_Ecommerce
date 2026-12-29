@@ -40,5 +40,19 @@ export const registerSchema = z
     message: "Mật khẩu nhập lại chưa khớp. Nhập lại cho giống mật khẩu ở trên.",
   })
 
+export const forgotPasswordSchema = z.object({ email: emailField })
+
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(1, "Nhập mật khẩu mới.").min(PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT_MESSAGE),
+    confirmPassword: z.string().min(1, "Nhập lại mật khẩu để xác nhận."),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Mật khẩu nhập lại chưa khớp. Nhập lại cho giống mật khẩu ở trên.",
+  })
+
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
 export type LoginFormValues = z.infer<typeof loginSchema>
 export type RegisterFormValues = z.infer<typeof registerSchema>
