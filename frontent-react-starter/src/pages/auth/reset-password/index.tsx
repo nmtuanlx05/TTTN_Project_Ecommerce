@@ -11,7 +11,7 @@ function ResetPasswordPage() {
       title="Mật khẩu mới"
       description="Đặt lại xong, mọi thiết bị đang đăng nhập sẽ phải đăng nhập lại."
       footer={
-        <Link to="/forgot-password" className="text-ink underline underline-offset-4 hover:text-ink-muted">
+        <Link to="/forgot-password" className="max-sm:py-2 text-ink underline underline-offset-4 hover:text-ink-muted">
           Xin liên kết mới
         </Link>
       }

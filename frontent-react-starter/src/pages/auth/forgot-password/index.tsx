@@ -8,7 +8,7 @@ function ForgotPasswordPage() {
       title="Quên mật khẩu"
       description="Nhập email đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu."
       footer={
-        <Link to="/login" className="text-ink underline underline-offset-4 hover:text-ink-muted">
+        <Link to="/login" className="max-sm:py-2 text-ink underline underline-offset-4 hover:text-ink-muted">
           Quay lại đăng nhập
         </Link>
       }

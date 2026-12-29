@@ -12,7 +12,7 @@ function CheckoutSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Đang tải thanh toán"
-      className="grid gap-8 lg:grid-cols-12 lg:gap-12"
+      className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12"
     >
       <div className="flex flex-col gap-8 lg:col-span-7">
         <Skeleton className="h-96 rounded-panel" />

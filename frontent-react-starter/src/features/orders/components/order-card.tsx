@@ -91,10 +91,13 @@ function OrderCard({
       aria-label={`Đơn ${order.code}`}
       className="flex flex-col gap-5 rounded-panel border border-border-subtle bg-surface-raised p-card"
     >
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-body font-semibold text-ink">
-            Đơn <span data-numeric>{order.code}</span>
+            Đơn{" "}
+            <span data-numeric className="whitespace-nowrap">
+              {order.code}
+            </span>
           </h2>
           <p className="text-body-sm text-ink-muted">
             Đặt ngày {formatDate(order.createdAt)} · {formatTime(order.createdAt)}

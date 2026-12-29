@@ -35,7 +35,7 @@ function PaymentAwaiting({
   }, [remaining, payment.expiresAt, onRecheck])
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
       <section
         aria-label="Mã QR chuyển khoản"
         className="flex flex-col gap-5 rounded-panel border border-border-subtle bg-surface-raised p-6 sm:p-8 lg:col-span-5"

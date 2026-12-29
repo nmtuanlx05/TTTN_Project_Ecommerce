@@ -15,7 +15,7 @@ function RegisterPage() {
           <Link
             to="/login"
             state={returnPathState(location.state)}
-            className="text-ink underline underline-offset-4 hover:text-ink-muted"
+            className="max-sm:py-2 text-ink underline underline-offset-4 hover:text-ink-muted"
           >
             Đăng nhập
           </Link>

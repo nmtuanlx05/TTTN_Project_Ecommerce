@@ -52,7 +52,10 @@ function OrderDetailContent({ code, onReordered }: { code: string; onReordered: 
             Đặt ngày {formatDate(order.createdAt)} · {formatTime(order.createdAt)}
           </p>
           <h1 className="text-h1 text-ink uppercase">
-            Đơn <span data-numeric>{order.code}</span>
+            Đơn{" "}
+            <span data-numeric className="whitespace-nowrap">
+              {order.code}
+            </span>
           </h1>
           <OrderStatusPill status={order.status} className="self-start" />
         </div>
@@ -84,7 +87,7 @@ function OrderDetailContent({ code, onReordered }: { code: string; onReordered: 
           </Button>
         ) : null}
       </header>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-6">
           <Card title="Tiến trình đơn hàng">
             <OrderTimeline order={order} />
