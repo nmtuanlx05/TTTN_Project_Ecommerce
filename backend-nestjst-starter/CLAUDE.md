@@ -330,8 +330,12 @@ có `<img src=API>` thì phải xét lại.
 `GET /health/ready` chạy `SELECT 1` qua `PrismaService`, chờ tối đa 3 giây (`READY_TIMEOUT_MS`); lỗi hoặc quá hạn đều trả 503 `{ message: "Dịch vụ chưa sẵn sàng", code: "NOT_READY" }`
 (đúng một câu cho mọi nguyên nhân, không lộ lỗi gốc). Nguyên nhân thật chỉ vào log dưới dạng mã an toàn qua `safeErrorCode`: `DB_TIMEOUT` khi quá hạn, hoặc mã lỗi kết nối
 (vd `ECONNREFUSED`). Không kiểm Redis (Redis lỗi thì `/health/ready` vẫn trả 200). Truy vấn quá hạn vẫn chạy nền tới khi driver trả lời, có thể giữ một kết nối của pool.
-Dự định khi đóng gói Docker (chưa có Dockerfile): healthcheck của container dùng `/health`, script deploy chờ `/health/ready`. Docker Compose chỉ ĐÁNH DẤU container healthy/unhealthy,
+Healthcheck của container dùng `/health`, `deploy/deploy.sh` kiểm thêm `/health/ready`. Docker Compose chỉ ĐÁNH DẤU container healthy/unhealthy,
 không tự khởi động lại container unhealthy.
+
+**Triển khai (CD)** (`.github/workflows/deploy.yml`, `deploy/`, hướng dẫn ở `deploy/README.md`): merge vào `main` → CI → build 3 ảnh lên GHCR (tag `sha-<commit>`) → SSH vào EC2
+(qua `ssh-gate.sh`) → `deploy.sh` sao lưu DB, migrate, `up`, kiểm health, lỗi thì quay lại ảnh cũ. **Database không tự quay lại**: migration xóa/đổi cột phải tách hai lần phát hành (code ngừng dùng trước, xóa sau).
+Log Actions công khai, script không được in secret.
 
 ## Quy ước Auth
 

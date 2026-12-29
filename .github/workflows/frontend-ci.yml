@@ -1,7 +1,9 @@
 name: Frontend CI
 
 on:
-  push: # mọi nhánh, chỉ khi có thay đổi ở frontend
+  workflow_call: # deploy.yml gọi lại khi merge vào main (khi đó paths bên dưới không áp dụng)
+  push: # mọi nhánh TRỪ main (main do deploy.yml chạy, tránh chạy hai lần rồi hủy lẫn nhau), chỉ khi frontend đổi
+    branches-ignore: [main]
     paths:
       - 'frontent-react-starter/**'
       - '.github/workflows/frontend-ci.yml'
