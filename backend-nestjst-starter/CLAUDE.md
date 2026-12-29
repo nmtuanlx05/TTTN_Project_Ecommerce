@@ -8,7 +8,7 @@ File này cung cấp hướng dẫn cho Claude Code (claude.ai/code) khi làm vi
 scaffold mặc định của Nest (`AppModule`/`AppController`/`AppService` trả về "Hello World") — các module
 nghiệp vụ chưa được xây dựng. Đã có `docker-compose.yml` (service MySQL 8), `.env.development`/`.env.production` và `prisma.config.ts`
 (Prisma 7: URL kết nối khai báo ở đây, không nằm trong schema). `prisma/schema.prisma` (16 model) đã khớp
-`docs/05` và `docs/06`; migration `init_ecommerce`, `add_user_avatar_url`, `add_stock_movements`, `add_product_images_color_hex`, `add_order_checkout`, `remove_packing_order_status`, `add_wishlist_items`, `add_payment_review`, `add_media_assets`, `drop_media_assets_source_url` và `add_auth_sessions` đã có trong `prisma/migrations`. Thư mục `docs/` (tiếng Việt) là spec đã được chốt để
+`docs/05` và `docs/06`; migration `init_ecommerce`, `add_user_avatar_url`, `add_stock_movements`, `add_product_images_color_hex`, `add_order_checkout`, `remove_packing_order_status`, `add_wishlist_items`, `add_payment_review`, `add_media_assets`, `drop_media_assets_source_url`, `add_auth_sessions` và `add_password_reset_columns` đã có trong `prisma/migrations`. Thư mục `docs/` (tiếng Việt) là spec đã được chốt để
 xây dựng dựa trên đó; coi nó là nguồn thông tin chính khi triển khai tính năng, không phải code `src/`
 hiện tại. Nếu `docs/05` lệch với `prisma/schema.prisma` thì schema là bản chuẩn.
 
@@ -349,11 +349,15 @@ Code ở `src/auth/`; chi tiết endpoint ở `docs/api/auth.md`. Passport: `Loc
   `JwtStrategy` kiểm phiên mỗi request nên thu hồi có hiệu lực ngay. Tối đa 30 ngày, chỉ lưu SHA-256 của refresh token. Token cũ
   bị dùng lại → hủy phiên, trừ token vừa bị thay ≤ 10 giây (nhiều tab: chỉ trả access token, không đặt cookie). Xoay vòng bằng
   `updateMany` có điều kiện theo bản băm cũ. `POST /auth/logout` hủy phiên hiện tại, không cần access token. Admin khóa user →
-  `revokeAllForUser` trong cùng transaction; **quên/đặt lại mật khẩu sau này cũng phải gọi hàm này**. KHÔNG có "đăng xuất mọi
+  `revokeAllForUser` trong cùng transaction; đặt lại mật khẩu cũng gọi hàm này. KHÔNG có "đăng xuất mọi
   thiết bị" (đã quyết định bỏ, đừng thêm lại).
 - **Rate limit** (`src/rate-limit/`): 300/phút mỗi IP cộng dồn; login 10/phút, register 10/giờ, refresh 30/phút; `/health*` và
   webhook SePay miễn (`@SkipThrottle`). Đường dẫn mới cần mức riêng dùng `@RateLimit(bucket, mức)`, không dùng `@Throttle` trần
   (sẽ đếm chung bộ đếm mặc định). `AppThrottlerGuard` đăng ký TRƯỚC `JwtAuthGuard`.
+- **Quên mật khẩu** (`src/auth/password-reset.*`, job `password-reset`; API ở `docs/api/auth.md`): token sinh trong worker, DB chỉ lưu
+  SHA-256 ở `users.passwordResetTokenHash` + `passwordResetExpiresAt` (15 phút, một link/user; **không** đưa hai cột này vào `select` trả ra
+  ngoài). `forgot-password` luôn trả cùng một câu; giới hạn theo email thì im lặng không gửi. `reset-password` tiêu thụ token bằng MỘT
+  `updateMany` có điều kiện (gồm `isActive`) rồi `revokeAllForUser` trong cùng transaction.
 - **Khóa đăng nhập** (`src/auth/login-attempts.service.ts`): sai 5 lần/15 phút theo email + IP → khóa 15 phút; không giới hạn theo
   riêng email; không đụng `isActive`. Redis lỗi → cả hai đếm trong bộ nhớ. Lỗi 429 có `code` (`RATE_LIMITED`/`LOGIN_LOCKED`) và
   `retryAfterSeconds`. Test nạp `AppModule` có thể `overrideProvider(SECURITY_REDIS).useValue(null)`.
@@ -419,7 +423,7 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   - Lint kiểm tra bằng `npx eslint "{src,apps,libs,test}/**/*.ts"` (không `--fix`). `npm run lint` có `--fix` nên tự sửa
     file; nếu chạy thì xem lại `git status` và `git diff` sau đó.
   - `npm run build` và `npm test`; e2e chỉ chạy cho module đang sửa (có logic tiền/tồn kho).
-  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 24 suite. Mọi lỗi lint/test
+  - Hiện không còn lỗi có sẵn: ESLint sạch (`src/generated/**` đã nằm trong `ignores`), e2e qua hết 25 suite. Mọi lỗi lint/test
     phát sinh đều do thay đổi hiện tại.
 
 ## Việc tồn đọng
@@ -442,6 +446,6 @@ Quy ước đầy đủ ở `docs/git-workflow.md` (commit, tên nhánh, quy tr�
   vẫn có thể có cả hai). Test `constraints.db-spec.ts` ghi nhận đúng hành vi đã đo. Cần xử lý triệt để (ví dụ đổi collation cột bằng migration mới) thì đó là quyết định riêng, chưa làm.
 - **Thanh toán VietQR chưa kiểm chứng thật**: khóa dòng/đua (xác nhận ↔ hết hạn, hai webhook cùng id) chỉ được bảo vệ bằng thiết kế và test Prisma giả; chưa thử với MySQL thật, webhook SePay thật, hay quét QR bằng app ngân hàng (xem danh sách ở `docs/api/payments.md`). Bảng BIN ngân hàng chỉ MB (970422) đã kiểm chứng.
 - **Chưa có**: hoàn tiền tự động và luồng "Staff tạo yêu cầu hủy, Admin duyệt" cho đơn đã thanh toán, cổng VNPay, hoàn hàng `RETURNED`, giới hạn voucher theo khách, guest checkout, email cho các trạng thái đơn sau (xác nhận, giao, hủy), outbox/`email_logs` cho mail.
-- **Bảo mật còn thiếu**: quên/đặt lại mật khẩu, đổi mật khẩu, xác minh email, giới hạn dò mật khẩu từ nhiều IP, xem/hủy từng thiết bị; rate limit chưa kiểm qua Caddy trên server thật.
-- **Số test hiện tại**: 1219 unit (69 suite), 669 e2e (24 suite), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
-  `checkout-voucher`, `checkout-idempotency`, `transaction-isolation` đã chạy thật và qua (hai file checkout còn khẳng định đúng một job thư xác nhận mỗi đơn); `payment-confirm` (Admin xác nhận đồng thời, đúng một job thư thanh toán) và `auth-sessions` (xoay vòng, thu hồi phiên) đã chạy thật và qua (cả bộ 93 test, 9 suite); `constraints` có phát hiện `đ` ≠ `d` ở trên, đã tách thành ca hoa/thường, ca khác dấu và ca ghi nhận hành vi (xem số lượng và kết quả bằng `npm run test:db`).
+- **Bảo mật còn thiếu**: đổi mật khẩu, thư báo mật khẩu vừa đổi, xác minh email, giới hạn dò mật khẩu từ nhiều IP, xem/hủy từng thiết bị; rate limit chưa kiểm qua Caddy trên server thật.
+- **Số test hiện tại**: 1221 unit (70 suite), 683 e2e (25 suite), đều chạy với Prisma giả. Ngoài ra bộ `test:db` chạy trên MySQL thật (không tính vào hai con số trên): `guard`, `schema-migrations`, `checkout-overselling`
+  `checkout-voucher`, `checkout-idempotency`, `transaction-isolation` đã chạy thật và qua (hai file checkout còn khẳng định đúng một job thư xác nhận mỗi đơn); `payment-confirm` (Admin xác nhận đồng thời, đúng một job thư thanh toán) và `auth-sessions` (xoay vòng, thu hồi phiên) đã chạy thật và qua (cả bộ 94 test, 10 suite, gồm `password-reset`); `constraints` có phát hiện `đ` ≠ `d` ở trên, đã tách thành ca hoa/thường, ca khác dấu và ca ghi nhận hành vi (xem số lượng và kết quả bằng `npm run test:db`).

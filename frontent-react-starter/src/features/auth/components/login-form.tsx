@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
-import { useLocation } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import { PasswordInput } from "@/components/shared/password-input"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -118,6 +118,13 @@ function LoginForm() {
       <Field label="Mật khẩu" htmlFor={`${id}-password`} error={errors.password?.message} required>
         <PasswordInput autoComplete="current-password" {...register("password")} />
       </Field>
+
+      <Link
+        to="/forgot-password"
+        className="self-end text-body-sm text-ink underline underline-offset-4 hover:text-ink-muted"
+      >
+        Quên mật khẩu?
+      </Link>
 
       <Button type="submit" loading={isPending} disabled={cooldown.waitSeconds > 0} className="w-full">
         {cooldown.waitSeconds > 0 ? `Thử lại sau ${formatWait(cooldown.waitSeconds)}` : "Đăng nhập"}

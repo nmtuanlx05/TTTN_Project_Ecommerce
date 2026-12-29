@@ -225,6 +225,14 @@ Không cần chuyển tiền thật: dùng script curl ở `docs/api/payments.md
 
 ## 11. Hạn chế đã biết
 
+**Riêng thư đặt lại mật khẩu** (job `password-reset`, data `{ userId, requestedAt }`, không `jobId` cố định; mẫu
+`renderPasswordReset`, thiết kế gốc `docs/mail-templates/password-reset.design.html`)
+
+- Token sinh trong worker. Gửi lỗi rồi thử lại thì sinh token mới, nên nếu SMTP thật ra đã nhận thư đầu, link trong thư đó mất hiệu lực.
+- Job nằm chờ quá 15 phút kể từ lúc yêu cầu thì bỏ (`EXPIRED`).
+- Redis chết lúc đặt job: người dùng vẫn thấy 200 và phải xin lại.
+- Chưa gửi thư báo "mật khẩu vừa được đổi".
+
 **Chung cho mọi thư qua hàng đợi**
 
 - **Mất việc khi Redis chết đúng lúc đặt job** (chưa có outbox): lỗi chỉ ghi log `userId`/`orderId` + mã lỗi; người dùng không nhận thư, không tự gửi bù.

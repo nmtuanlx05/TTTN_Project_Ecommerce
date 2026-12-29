@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 import type { ApiError } from "@/lib/api-error"
 import type { User } from "@/types/user"
-import { login, logout, register } from "./api"
+import { forgotPassword, login, logout, register, resetPassword } from "./api"
 import { useAuthStore } from "./auth-store"
-import type { LoginInput, LoginResult, RegisterInput } from "./types"
+import type { LoginInput, LoginResult, RegisterInput, ResetPasswordInput } from "./types"
 
 /**
  * Đăng nhập. Thành công thì mở phiên; việc chuyển trang do `RedirectIfAuthenticated`
@@ -30,6 +30,24 @@ export function useRegister() {
     mutationFn: register,
     // Không giữ `variables` (có mật khẩu) trong cache sau khi form đóng.
     gcTime: 0,
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation<{ message: string }, ApiError, string>({ mutationFn: forgotPassword })
+}
+
+/** Đặt lại mật khẩu. Backend đã thu hồi mọi phiên, nên phiên đang mở ở trình duyệt này (nếu có) cũng bỏ luôn. */
+export function useResetPassword() {
+  const queryClient = useQueryClient()
+  return useMutation<{ message: string }, ApiError, ResetPasswordInput>({
+    mutationFn: resetPassword,
+    // Không giữ `variables` (mật khẩu, token) trong cache.
+    gcTime: 0,
+    onSuccess: () => {
+      useAuthStore.getState().clearSession()
+      queryClient.clear()
+    },
   })
 }
 

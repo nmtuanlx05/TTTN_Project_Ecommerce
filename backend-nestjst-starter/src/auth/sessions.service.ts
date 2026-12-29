@@ -8,7 +8,8 @@ export type SessionRevokeReason =
   | 'LOGOUT'
   | 'TOKEN_REUSE'
   | 'USER_LOCKED'
-  | 'REPLACED';
+  | 'REPLACED'
+  | 'PASSWORD_RESET';
 
 // Chỉ lưu bản băm. SHA-256 là đủ vì token là chuỗi ngẫu nhiên dài (không đoán/dò được như mật khẩu);
 // KHÔNG dùng bcrypt: bcrypt chỉ đọc 72 byte đầu, mà phần đầu các JWT giống nhau.
@@ -81,7 +82,7 @@ export class SessionsService {
   }
 
   // Hủy MỌI phiên của một user. Truyền `db` là transaction khi cần cùng thành/bại với thay đổi khác
-  // (khóa tài khoản; sau này là quên/đặt lại mật khẩu).
+  // (khóa tài khoản; đặt lại mật khẩu).
   async revokeAllForUser(
     userId: number,
     reason: SessionRevokeReason,

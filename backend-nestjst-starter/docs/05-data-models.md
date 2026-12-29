@@ -82,6 +82,8 @@ model User {
   phone         String?
   role          Role     @default(CUSTOMER)
   isActive      Boolean  @default(true)
+  passwordResetTokenHash String?   @unique @db.Char(64) // quên mật khẩu: SHA-256 của token trong link
+  passwordResetExpiresAt DateTime?
   cart          Cart?
   orders        Order[]  @relation("OrderCustomer")   // đơn do user này đặt
   handledOrders Order[]  @relation("OrderHandler")    // đơn user này (Staff) phụ trách

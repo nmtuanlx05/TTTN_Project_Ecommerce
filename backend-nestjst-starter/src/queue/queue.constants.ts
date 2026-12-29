@@ -11,6 +11,7 @@ export const EMAIL_JOB = {
   WELCOME: 'welcome',
   ORDER_CONFIRMATION: 'order-confirmation',
   PAYMENT_RECEIVED: 'payment-received',
+  PASSWORD_RESET: 'password-reset',
 } as const;
 
 // Dữ liệu của job "welcome": CHỈ userId. Email/tên đọc lại từ DB lúc xử lý (không để dữ liệu cá nhân nằm trong Redis).
@@ -21,6 +22,12 @@ export interface WelcomeJobData {
 // Dữ liệu của job thư đơn hàng (order-confirmation, payment-received): CHỈ orderId. Email, tên, địa chỉ, dòng hàng đọc lại từ DB lúc xử lý.
 export interface OrderMailJobData {
   orderId: number;
+}
+
+// Dữ liệu của job "password-reset": userId và lúc yêu cầu (ISO). Token được sinh trong worker nên KHÔNG nằm trong Redis.
+export interface PasswordResetJobData {
+  userId: number;
+  requestedAt: string;
 }
 
 // Thời gian chờ tối đa khi kiểm Redis lúc khởi động; quá hạn thì app dừng với thông báo cách sửa

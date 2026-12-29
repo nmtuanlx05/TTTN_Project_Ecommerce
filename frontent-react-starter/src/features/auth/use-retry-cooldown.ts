@@ -30,7 +30,14 @@ function useRetryCooldown(currentEmail = "") {
     return true
   }
 
-  return { waitSeconds: secondsLeft(cooldown, now, currentEmail), start }
+  /** Đếm ngược không do lỗi (vd. chờ trước khi gửi lại thư). */
+  const startSeconds = (seconds: number, email: string) => {
+    const startedAt = Date.now()
+    setNow(startedAt)
+    setCooldown({ until: startedAt + seconds * 1000, email: email.trim().toLowerCase() })
+  }
+
+  return { waitSeconds: secondsLeft(cooldown, now, currentEmail), start, startSeconds }
 }
 
 export { useRetryCooldown }
