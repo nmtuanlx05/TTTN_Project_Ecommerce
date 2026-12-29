@@ -1,0 +1,141 @@
+name: Deploy
+
+# KHÔNG thêm pull_request / pull_request_target: PR từ fork không được chạm tới workflow có secret
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend-nestjst-starter/**'
+      - 'frontent-react-starter/**'
+      - 'deploy/**'
+      - '.github/workflows/**'
+  workflow_dispatch: # bấm tay: Actions -> Deploy -> Run workflow (chọn nhánh main)
+
+# Mỗi lúc một lần deploy; không bao giờ hủy ngang một lần đang chạy
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend-ci:
+    uses: ./.github/workflows/backend-ci.yml
+
+  frontend-ci:
+    uses: ./.github/workflows/frontend-ci.yml
+
+  build:
+    needs: [backend-ci, frontend-ci] # CI đỏ thì không build, không deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # đẩy ảnh lên GHCR
+    strategy:
+      matrix:
+        include:
+          - image: mono-api
+            context: backend-nestjst-starter
+            target: runtime
+          - image: mono-migrate
+            context: backend-nestjst-starter
+            target: migrate
+          - image: mono-web
+            context: frontent-react-starter
+            target: runtime
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Kiểm biến VITE_API_URL
+        if: matrix.image == 'mono-web'
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Chưa khai báo biến VITE_API_URL (Settings -> Secrets and variables -> Actions -> Variables)"
+            exit 1
+          fi
+      - name: Tên ảnh (GHCR bắt buộc chữ thường)
+        id: name
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ steps.name.outputs.ref }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          # Địa chỉ API đóng cứng vào ảnh web lúc build; không phải bí mật
+          build-args: ${{ matrix.image == 'mono-web' && format('VITE_API_URL={0}', vars.VITE_API_URL) || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production # secret nằm ở đây; bấm Approve và giới hạn nhánh main cũng cấu hình ở đây
+    permissions: {}
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+    steps:
+      - name: Kiểm server đang bật
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ]; then
+            echo "::error::Thiếu secret SSH_HOST hoặc SSH_USER trong environment production (xem deploy/README.md)"
+            exit 1
+          fi
+          # Cố ý dùng nháy đơn: bash con tự đọc biến SSH_HOST từ môi trường
+          # shellcheck disable=SC2016
+          for i in 1 2 3; do
+            if timeout 10 bash -c 'exec 3<>"/dev/tcp/$SSH_HOST/22"' 2>/dev/null; then
+              echo "Server đã mở cổng SSH."
+              exit 0
+            fi
+            echo "Chưa kết nối được (lần $i/3)"
+            sleep 10
+          done
+          echo "::error title=Không kết nối được server::Nhiều khả năng máy EC2 đang TẮT, hoặc DuckDNS chưa cập nhật IP mới, hoặc security group chặn cổng 22. Bật máy, đợi 1-2 phút, rồi bấm 'Re-run failed jobs'."
+          exit 1
+
+      - name: Deploy qua SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::Thiếu secret SSH_PRIVATE_KEY hoặc SSH_KNOWN_HOSTS trong environment production"
+            exit 1
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rc=0
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+            "$SSH_USER@$SSH_HOST" "deploy $GITHUB_SHA" || rc=$?
+          if [ "$rc" = 255 ]; then
+            echo "::error title=Lỗi kết nối SSH::Kiểm tra SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_USER. Nếu mất kết nối giữa chừng, script trên server vẫn chạy tiếp: xem log trong ~/deploy-state/logs."
+          elif [ "$rc" != 0 ]; then
+            echo "::error title=Deploy thất bại::Xem các dòng phía trên và log trong ~/deploy-state/logs trên server."
+          fi
+          exit "$rc"
+
+      - name: Xóa khóa khỏi máy chạy
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

@@ -1,7 +1,9 @@
 name: Backend CI
 
 on:
-  push: # mọi nhánh, chỉ khi có thay đổi ở backend
+  workflow_call: # deploy.yml gọi lại khi merge vào main (khi đó paths bên dưới không áp dụng)
+  push: # mọi nhánh TRỪ main (main do deploy.yml chạy, tránh chạy hai lần rồi hủy lẫn nhau), chỉ khi backend đổi
+    branches-ignore: [main]
     paths:
       - 'backend-nestjst-starter/**'
       - '.github/workflows/backend-ci.yml'
