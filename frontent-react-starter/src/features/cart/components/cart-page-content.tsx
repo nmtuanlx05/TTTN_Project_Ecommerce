@@ -28,7 +28,7 @@ function CartPageContent() {
   let body
   if (cart && cart.items.length > 0) {
     body = (
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-8">
           <div className="mb-2 flex justify-end">
             <Button type="button" variant="ghost" onClick={() => setConfirmOpen(true)} className="press text-ink-muted">

@@ -53,7 +53,7 @@ function ProductDetailContent({
     body = (
       <>
         <Breadcrumbs items={crumbs} subtle />
-        <div className="mt-4 grid gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-12 lg:gap-16">
+        <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
             <ProductGallery images={galleryImages(product)} alt={product.name} />
           </div>

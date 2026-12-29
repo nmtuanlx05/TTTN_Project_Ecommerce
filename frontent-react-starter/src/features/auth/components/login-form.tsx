@@ -121,7 +121,7 @@ function LoginForm() {
 
       <Link
         to="/forgot-password"
-        className="self-end text-body-sm text-ink underline underline-offset-4 hover:text-ink-muted"
+        className="max-sm:-my-2 max-sm:py-2 self-end text-body-sm text-ink underline underline-offset-4 hover:text-ink-muted"
       >
         Quên mật khẩu?
       </Link>

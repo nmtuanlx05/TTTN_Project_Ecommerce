@@ -63,7 +63,7 @@ function CartLine({
         ) : item.quantity > item.maxQuantity ? (
           <p className="text-caption font-semibold text-warning-fg">Chỉ còn {item.maxQuantity}</p>
         ) : null}
-        <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           {sellable ? (
             <QuantityStepper
               compact

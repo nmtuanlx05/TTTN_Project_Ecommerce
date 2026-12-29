@@ -773,3 +773,11 @@
     }
   }
 }
+
+/* iOS tự phóng to trang khi focus vào ô nhập chữ nhỏ hơn 16px. Màn cảm ứng: ép 16px, trừ khu quản trị (`:has` để phủ cả popup render ở Portal)
+   và ô đã to sẵn (`.text-h3` của khung tìm kiếm). Đặt ngoài @layer để thắng lớp `text-body-sm`. */
+@media (pointer: coarse) {
+  body:not(:has(.density-admin)) :is(input, textarea):not(.text-h3) {
+    font-size: 1rem;
+  }
+}

@@ -66,7 +66,7 @@ function CheckoutContent({
   const warnings = data.warnings.map((warning) => warning.message)
   const unavailable = checkout.unavailable.length > 0 ? checkout.unavailable : warnings
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="lg:col-span-7">
         <CheckoutForm checkout={checkout} unavailable={unavailable} online={data.availablePaymentMethods.online} />
       </div>

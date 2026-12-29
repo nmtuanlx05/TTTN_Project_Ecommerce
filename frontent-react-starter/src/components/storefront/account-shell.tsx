@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
  */
 function AccountShell({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
       <div className="lg:sticky lg:top-(--sticky-top) lg:self-start">{sidebar}</div>
       <div className="min-w-0">{children}</div>
     </div>

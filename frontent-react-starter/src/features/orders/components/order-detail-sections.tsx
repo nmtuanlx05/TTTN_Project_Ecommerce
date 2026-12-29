@@ -39,7 +39,10 @@ function OrderItemsCard({ order }: { order: Order }) {
     <Card title="Sản phẩm">
       <ul className="flex flex-col divide-y divide-border-subtle">
         {order.items.map((item, index) => (
-          <li key={index} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+          <li
+            key={index}
+            className="flex gap-4 py-4 first:pt-0 last:pb-0 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-y-1"
+          >
             <OrderThumb src={item.imageUrl} className="size-16" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="text-body-sm font-medium text-ink">{item.productName}</p>
@@ -48,7 +51,7 @@ function OrderItemsCard({ order }: { order: Order }) {
                 {formatVnd(item.price)} × {item.quantity}
               </p>
             </div>
-            <p data-numeric className="text-body-sm font-semibold text-ink">
+            <p data-numeric className="text-body-sm font-semibold text-ink max-sm:col-start-2">
               {formatVnd(item.lineTotal)}
             </p>
           </li>

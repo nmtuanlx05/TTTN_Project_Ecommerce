@@ -41,7 +41,7 @@ function PaymentCopyRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-border-subtle py-3 last:border-b-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle py-3 last:border-b-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-caption text-ink-muted">{label}</dt>
         <dd data-numeric className={cn("font-medium break-all text-ink", highlight ? "text-h3" : "text-body-sm")}>
@@ -55,7 +55,7 @@ function PaymentCopyRow({
           size="sm"
           aria-label={copyLabel}
           onClick={() => void copy()}
-          className="press shrink-0 rounded-4xl"
+          className="press ml-auto shrink-0 rounded-4xl"
         >
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {copied ? "Đã chép" : "Sao chép"}
