@@ -76,6 +76,10 @@ model User {
   wishlistItems        WishlistItem[] // sản phẩm yêu thích của user
   uploadedAssets       MediaAsset[]         @relation("MediaAssetUploader") // ảnh user này đã tải lên
   authSessions         AuthSession[] // phiên đăng nhập trên từng thiết bị
+  // Quên mật khẩu: chỉ lưu BẢN BĂM SHA-256 của token trong link; null = không có link nào đang chờ.
+  // Mỗi user tối đa một link còn hiệu lực (link mới ghi đè link cũ).
+  passwordResetTokenHash String?   @unique @db.Char(64)
+  passwordResetExpiresAt DateTime?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
@@ -96,7 +100,7 @@ model AuthSession {
   lastUsedAt        DateTime  @default(now())
   expiresAt         DateTime // hạn TỐI ĐA của phiên (tạo + 30 ngày), không gia hạn
   revokedAt         DateTime? // có giá trị = phiên đã bị hủy
-  revokedReason     String?   @db.VarChar(30) // LOGOUT, TOKEN_REUSE, USER_LOCKED, REPLACED
+  revokedReason     String?   @db.VarChar(30) // LOGOUT, TOKEN_REUSE, USER_LOCKED, REPLACED, PASSWORD_RESET
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
